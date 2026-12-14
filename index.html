@@ -1,0 +1,1345 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>hako board</title>
+<style>
+:root {
+  --bg: #111417;
+  --surface: #181d22;
+  --surface-2: #20262d;
+  --fg: #e7ecf0;
+  --muted: #8f9ba6;
+  --line: #2c353e;
+  --accent: #3cc0e8;
+  --accent-bg: rgba(60, 192, 232, 0.14);
+  --ok: #3fb950;
+  --ok-bg: rgba(63, 185, 80, 0.15);
+  --warn: #d29922;
+  --warn-bg: rgba(210, 153, 34, 0.16);
+  --ng: #f85149;
+  --ng-bg: rgba(248, 81, 73, 0.15);
+  --purple: #a371f7;
+  --purple-bg: rgba(163, 113, 247, 0.16);
+  --radius: 10px;
+  --font: system-ui, -apple-system, "Segoe UI", "Yu Gothic UI", "Hiragino Sans", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font);
+  font-size: 14.5px;
+  line-height: 1.55;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) calc(56px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+}
+main {
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+h1 {
+  font-size: 18px;
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.repo-tag {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.spacer { flex: 1; }
+button, select, input, textarea {
+  font: inherit;
+  color: var(--fg);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+button {
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: var(--accent); color: #0a1017; border-color: var(--accent); font-weight: 600; }
+button.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); font-weight: 600; }
+button.ng { background: var(--ng-bg); border-color: var(--ng); color: var(--ng); font-weight: 600; }
+button.purple { background: var(--purple-bg); border-color: var(--purple); color: var(--purple); font-weight: 600; }
+button.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 4px 8px; }
+button.small { padding: 4px 9px; font-size: 12.5px; }
+select {
+  padding: 5px 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+input[type="text"], input[type="search"], textarea {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 15px;
+  background: var(--surface);
+}
+textarea { resize: vertical; min-height: 68px; }
+
+/* Quick add */
+.quick-add {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.quick-row { display: flex; gap: 8px; align-items: center; }
+.quick-opts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Filters & Tabs */
+.toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.toolbar input[type="search"] { flex: 1 1 200px; padding: 6px 10px; font-size: 14px; }
+.chip-group { display: flex; gap: 5px; flex-wrap: wrap; }
+.chip {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+}
+.chip.active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+nav.tabs {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+nav.tabs::-webkit-scrollbar { display: none; }
+nav.tabs button {
+  flex: none;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 8px 11px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+nav.tabs button[aria-selected="true"] {
+  color: var(--fg);
+  border-bottom-color: var(--accent);
+  font-weight: 700;
+}
+.count {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+nav.tabs button[aria-selected="true"] .count {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+/* Deliver bar */
+.deliver-bar {
+  background: var(--surface);
+  border: 1px solid var(--purple);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.deliver-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.deliver-auto { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
+.deliver-log {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: #0b0e11;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  max-height: 180px;
+  overflow: auto;
+  white-space: pre-wrap;
+  margin: 0;
+}
+
+/* Alert summary bar */
+.alert-bar {
+  background: var(--surface);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.alert-bar.has-danger { border-color: var(--ng); }
+.alert-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+.alert-head strong { color: var(--warn); }
+.alert-bar.has-danger .alert-head strong { color: var(--ng); }
+.alert-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.alert-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  background: var(--surface-2);
+  padding: 6px 9px;
+  border-radius: 7px;
+  border-left: 3px solid var(--warn);
+}
+.alert-item.danger { border-left-color: var(--ng); }
+.alert-issue-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--fg);
+  font-weight: 600;
+  font-size: 13px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.alert-issue-btn:hover { color: var(--accent); text-decoration: underline; }
+.alert-item a.t3-jump {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.alert-item a.t3-jump:hover { text-decoration: underline; }
+
+.alert-badge {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.alert-badge.danger { background: var(--ng-bg); color: var(--ng); border: 1px solid var(--ng); }
+.alert-badge.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+
+.tab-alert {
+  font-family: var(--mono);
+  font-size: 11px;
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-weight: 700;
+}
+.tab-alert.danger { background: var(--ng-bg); color: var(--ng); }
+.tab-alert.warn { background: var(--warn-bg); color: var(--warn); }
+
+.elapsed {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Cards */
+.list { display: flex; flex-direction: column; gap: 10px; }
+article.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+article.card.has-warn { border-left: 3px solid var(--warn); }
+article.card.has-danger { border-left: 3px solid var(--ng); }
+article.card.flash {
+  box-shadow: 0 0 0 2px var(--accent);
+  transition: box-shadow 0.3s ease;
+}
+.card-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.card-alert-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--warn-bg);
+  color: var(--fg);
+}
+.card-alert-row.danger { background: var(--ng-bg); }
+.card-alert-row .elapsed { color: var(--fg); opacity: 0.85; margin-left: auto; }
+.card-top {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.num {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--accent);
+  text-decoration: none;
+  flex: none;
+  margin-top: 1px;
+}
+.num:hover { text-decoration: underline; }
+.title {
+  font-weight: 700;
+  font-size: 15px;
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.badges { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.badge {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+.badge.area { color: var(--fg); }
+.badge.prio-high { background: var(--ng-bg); border-color: var(--ng); color: var(--ng); }
+.badge.prio-mid { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+.badge.ms { background: var(--purple-bg); border-color: var(--purple); color: var(--purple); }
+
+/* Thread links */
+.threads { display: flex; flex-direction: column; gap: 5px; }
+.thread-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  background: var(--surface-2);
+  padding: 5px 9px;
+  border-radius: 7px;
+}
+.thread-row a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.thread-row a:hover { text-decoration: underline; }
+.t-state {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.t-running { background: var(--warn-bg); color: var(--warn); }
+.t-waiting { background: var(--ng-bg); color: var(--ng); }
+.t-completed { background: var(--ok-bg); color: var(--ok); }
+.t-other { background: var(--bg); color: var(--muted); }
+
+.card-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.status-move {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.status-select {
+  font-size: 12.5px;
+  background: var(--bg);
+}
+
+.inline-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.body-text {
+  font-size: 13.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--fg);
+  margin: 0;
+}
+.muted { color: var(--muted); font-size: 12.5px; }
+.comment-item {
+  border-top: 1px solid var(--line);
+  padding-top: 7px;
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.notice {
+  padding: 14px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-align: center;
+  font-size: 13.5px;
+}
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  background: var(--surface-2);
+  border: 1px solid var(--accent);
+  color: var(--fg);
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+  z-index: 99;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+}
+.toast a { color: var(--accent); font-weight: 700; }
+.err { color: var(--ng); font-size: 13px; }
+.verify-box {
+  background: var(--ok-bg);
+  border: 1px solid var(--ok);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.verify-box.missing { background: var(--warn-bg); border-color: var(--warn); }
+.verify-title { font-weight: 700; font-size: 12.5px; color: var(--ok); }
+.verify-box.missing .verify-title { color: var(--warn); }
+.danger-zone {
+  border-top: 1px dashed var(--line);
+  padding-top: 8px;
+  justify-content: space-between;
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>hako <span class="repo-tag" id="repo-tag"></span></h1>
+    <span class="spacer"></span>
+    <span class="muted" id="sync-time"></span>
+    <button class="small" id="btn-reload">更新</button>
+  </header>
+
+  <section class="quick-add">
+    <div class="quick-row">
+      <input type="text" id="q-title" placeholder="メモ・Issue を1行で起票（Enter で追加）" autocomplete="off">
+      <button class="primary" id="q-submit">追加</button>
+      <button class="small ghost" id="q-more-btn">詳細</button>
+    </div>
+    <div id="q-more" hidden style="display:flex;flex-direction:column;gap:8px;">
+      <textarea id="q-body" placeholder="本文・メモ（任意）"></textarea>
+      <div class="quick-opts">
+        <select id="q-status">
+          <option value="memo">メモ・相談</option>
+          <option value="ready">着手OK</option>
+          <option value="hold">保留</option>
+        </select>
+        <select id="q-prio">
+          <option value="">優先度なし</option>
+          <option value="high">優先度: 高</option>
+          <option value="mid">優先度: 中</option>
+          <option value="low">優先度: 低</option>
+        </select>
+        <div class="chip-group" id="q-areas"></div>
+      </div>
+    </div>
+    <div class="err" id="q-err" hidden></div>
+  </section>
+
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="検索（番号・タイトル・本文）" autocomplete="off">
+    <div class="chip-group" id="area-filters"></div>
+  </div>
+
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+
+  <section id="alert-bar" class="alert-bar" hidden>
+    <div class="alert-head">
+      <strong id="alert-title">要確認</strong>
+      <span class="muted" id="alert-sub"></span>
+    </div>
+    <div class="alert-items" id="alert-items"></div>
+  </section>
+
+  <section id="deliver-bar" class="deliver-bar" hidden>
+    <div class="deliver-head">
+      <strong>実機ビルド配布（master から）</strong>
+      <span class="muted" id="deliver-freshness"></span>
+      <span class="spacer"></span>
+      <button class="purple small" id="btn-deliver-all">一括配布 (Win+Android)</button>
+      <button class="small" id="btn-deliver-win">Win のみ</button>
+      <button class="small" id="btn-deliver-android">Android のみ</button>
+    </div>
+    <div class="deliver-auto">
+      <span class="muted" id="auto-deliver-status"></span>
+      <button class="small" id="btn-auto-deliver-toggle"></button>
+    </div>
+    <pre class="deliver-log" id="deliver-log" hidden></pre>
+  </section>
+
+  <div id="threads-err" class="err" hidden></div>
+  <div id="global-err" class="err" hidden></div>
+  <section id="list" class="list"></section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const TABS = [
+    ["review", "確認待ち"],
+    ["merged", "配布待ち"],
+    ["doing",  "作業中"],
+    ["ready",  "着手OK"],
+    ["memo",   "メモ・相談"],
+    ["hold",   "保留"],
+    ["closed", "完了"],
+  ];
+  const STATUS_LABEL = Object.fromEntries(TABS);
+  const AREAS = ["core", "win", "android", "hub", "workflow"];
+  const THREAD_STATE = {
+    running:   ["実行中",   "t-running"],
+    starting:  ["起動中",   "t-running"],
+    preparing: ["準備中",   "t-running"],
+    queued:    ["待機中",   "t-running"],
+    waiting:   ["質問待ち", "t-waiting"],
+    completed: ["完了",     "t-completed"],
+    failed:    ["失敗",     "t-waiting"],
+    interrupted: ["中断",   "t-other"],
+    idle:      ["待機",     "t-other"],
+  };
+
+  let state = {
+    repo: "",
+    issues: [],
+    alerts: [],
+    threadsError: null,
+    serverNowMs: Date.now(),
+    milestones: [],
+    deliver: null,
+    autoDeliver: null,
+    tab: localStorage.getItem("hako-board:tab") || "ready",
+    areaFilter: "",
+    search: "",
+    qAreas: new Set(),
+    expanded: new Set(),
+    rejectOpen: new Set(),
+    comments: {},
+    busy: new Set(),
+  };
+
+  function formatDuration(ms) {
+    if (ms == null || Number.isNaN(ms) || ms < 0) return "";
+    const totalMin = Math.floor(ms / 60000);
+    if (totalMin < 1) return "1分未満";
+    if (totalMin < 60) return `${totalMin}分`;
+    const totalHours = Math.floor(totalMin / 60);
+    const remMin = totalMin % 60;
+    if (totalHours < 24) return remMin ? `${totalHours}時間${remMin}分` : `${totalHours}時間`;
+    const days = Math.floor(totalHours / 24);
+    const remHours = totalHours % 24;
+    return remHours ? `${days}日${remHours}時間` : `${days}日`;
+  }
+
+  function calcElapsed(iso) {
+    if (!iso) return null;
+    const t = Date.parse(iso);
+    if (Number.isNaN(t)) return null;
+    return Math.max(0, state.serverNowMs - t);
+  }
+
+  function formatAgo(iso) {
+    const ms = calcElapsed(iso);
+    if (ms == null) return "";
+    const d = formatDuration(ms);
+    return d === "1分未満" ? "1分未満" : `${d}前`;
+  }
+
+  function formatLocalTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso;
+    return d.toLocaleString("ja-JP", {
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  }
+
+  function issueAlertSeverity(issue) {
+    const list = issue.alerts || [];
+    if (list.some((a) => a.severity === "danger")) return "danger";
+    if (list.length > 0) return "warn";
+    return null;
+  }
+
+  function jumpToIssue(issueNumber, issueStatus) {
+    if (issueStatus && state.tab !== issueStatus) {
+      state.tab = issueStatus;
+      localStorage.setItem("hako-board:tab", issueStatus);
+      render();
+    }
+    requestAnimationFrame(() => {
+      const card = document.getElementById(`issue-card-${issueNumber}`);
+      if (card) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.add("flash");
+        setTimeout(() => card.classList.remove("flash"), 1400);
+      }
+    });
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+
+  let toastTimer = null;
+  function showToast(text, linkUrl, linkLabel) {
+    const t = $("toast");
+    t.innerHTML = "";
+    t.append(document.createTextNode(text));
+    if (linkUrl) {
+      const a = el("a", "", linkLabel || "T3で開く");
+      a.href = linkUrl;
+      a.target = "_blank";
+      a.rel = "noopener";
+      t.append(a);
+    }
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, linkUrl ? 9000 : 3500);
+  }
+
+  async function api(path, opts = {}) {
+    const method = opts.method || "GET";
+    const res = await fetch(path, {
+      method,
+      // 変更系は常に JSON として送る（サーバー側の同一オリジン確認に使う）
+      headers: method !== "GET" ? { "Content-Type": "application/json" } : {},
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      cache: "no-store",
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `${res.status} ${res.statusText}`);
+    return data;
+  }
+
+  async function loadBoard() {
+    $("global-err").hidden = true;
+    try {
+      const data = await api("/api/board");
+      state.repo = data.repo || "";
+      state.issues = data.issues || [];
+      state.alerts = data.alerts || [];
+      state.threadsError = data.threadsError || null;
+      state.serverNowMs = data.serverTime ? Date.parse(data.serverTime) || Date.now() : Date.now();
+      state.milestones = data.milestones || [];
+      state.deliver = data.deliver || null;
+      state.autoDeliver = data.autoDeliver || null;
+      state.selfUpdate = data.selfUpdate || null;
+      state.releaseStatus = data.releaseStatus || null;
+      $("repo-tag").textContent = state.repo;
+      $("sync-time").textContent = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+      const thErrEl = $("threads-err");
+      if (state.threadsError) {
+        thErrEl.textContent = "T3 スレッド取得エラー（スレッド由来の警告を一部スキップ中）: " + state.threadsError;
+        thErrEl.hidden = false;
+      } else {
+        thErrEl.hidden = true;
+      }
+      render();
+      if (state.deliver?.running) pollDeliver();
+    } catch (e) {
+      $("global-err").textContent = "読み込み失敗: " + e.message;
+      $("global-err").hidden = false;
+    }
+  }
+
+  let deliverPoller = null;
+  function pollDeliver() {
+    if (deliverPoller) return;
+    deliverPoller = setInterval(async () => {
+      try {
+        const r = await api("/api/deliver/status");
+        state.deliver = r.deliver;
+        state.autoDeliver = r.autoDeliver || state.autoDeliver;
+        renderDeliver();
+        if (!state.deliver?.running) {
+          clearInterval(deliverPoller);
+          deliverPoller = null;
+          loadBoard();
+        }
+      } catch {
+        clearInterval(deliverPoller);
+        deliverPoller = null;
+      }
+    }, 1500);
+  }
+
+  async function loadComments(num) {
+    try {
+      const r = await api(`/api/issues/${num}/comments`);
+      state.comments[num] = r.comments || [];
+      renderList();
+    } catch (e) {
+      showToast("コメント取得失敗: " + e.message);
+    }
+  }
+
+  async function changeStatus(num, nextStatus, comment = "") {
+    state.busy.add(num);
+    renderList();
+    try {
+      await api(`/api/issues/${num}/status`, {
+        method: "POST",
+        body: { status: nextStatus, comment },
+      });
+      state.rejectOpen.delete(num);
+      showToast(`#${num} → ${STATUS_LABEL[nextStatus]}`);
+      await loadBoard();
+    } catch (e) {
+      showToast("変更失敗: " + e.message);
+    } finally {
+      state.busy.delete(num);
+      renderList();
+    }
+  }
+
+  async function deleteIssue(issue) {
+    const num = issue.number;
+    const ok = window.confirm(`#${num} ${issue.title}\n\nこの Issue を GitHub から完全に削除します（コメントも消え、元に戻せません）。よろしいですか？`);
+    if (!ok) return;
+    state.busy.add(num);
+    renderList();
+    try {
+      await api(`/api/issues/${num}`, { method: "DELETE" });
+      state.expanded.delete(num);
+      delete state.comments[num];
+      showToast(`#${num} を削除しました`);
+      await loadBoard();
+    } catch (e) {
+      showToast("削除失敗: " + e.message);
+    } finally {
+      state.busy.delete(num);
+      renderList();
+    }
+  }
+
+  async function startThread(issue, mode) {
+    const num = issue.number;
+    state.busy.add(num);
+    renderList();
+    try {
+      showToast(mode === "worktree" ? `#${num} の worktree スレッドを起動中...` : `#${num} の相談スレッドを起動中...`);
+      const r = await api(`/api/issues/${num}/start`, {
+        method: "POST",
+        body: { mode },
+      });
+      const link = r.thread?.link || "";
+      showToast(
+        mode === "worktree" ? `#${num} を着手しました` : `#${num} の相談スレッドを作成しました`,
+        link,
+        "T3スレッドを開く"
+      );
+      await loadBoard();
+    } catch (e) {
+      showToast("起動失敗: " + e.message);
+    } finally {
+      state.busy.delete(num);
+      renderList();
+    }
+  }
+
+  async function toggleArea(issue, area) {
+    const set = new Set(issue.areas);
+    if (set.has(area)) set.delete(area); else set.add(area);
+    try {
+      await api(`/api/issues/${issue.number}/labels`, {
+        method: "POST",
+        body: { areas: [...set], prio: issue.prio },
+      });
+      await loadBoard();
+    } catch (e) {
+      showToast("ラベル更新失敗: " + e.message);
+    }
+  }
+
+  function filteredIssues(tabKey) {
+    const q = state.search.trim().toLowerCase();
+    return state.issues.filter((i) => {
+      if (tabKey && i.status !== tabKey) return false;
+      if (state.areaFilter && !i.areas.includes(state.areaFilter)) return false;
+      if (q) {
+        const hay = `#${i.number} ${i.title} ${i.body}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderTabs() {
+    const nav = $("tabs");
+    nav.innerHTML = "";
+    for (const [key, label] of TABS) {
+      const btn = el("button", "");
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(state.tab === key));
+      btn.append(document.createTextNode(label));
+      const tabItems = filteredIssues(key);
+      btn.append(el("span", "count", String(tabItems.length)));
+      const alertIssues = tabItems.filter((i) => (i.alerts || []).length > 0);
+      if (alertIssues.length > 0) {
+        const hasDanger = alertIssues.some((i) => issueAlertSeverity(i) === "danger");
+        const ab = el("span", `tab-alert ${hasDanger ? "danger" : "warn"}`, `!${alertIssues.length}`);
+        ab.title = `要確認 ${alertIssues.length} 件`;
+        btn.append(ab);
+      }
+      btn.onclick = () => {
+        state.tab = key;
+        localStorage.setItem("hako-board:tab", key);
+        render();
+      };
+      nav.append(btn);
+    }
+  }
+
+  function renderAlerts() {
+    const bar = $("alert-bar");
+    const itemsBox = $("alert-items");
+    const alerts = state.alerts || [];
+    if (alerts.length === 0) {
+      bar.hidden = true;
+      return;
+    }
+    bar.hidden = false;
+    const hasDanger = alerts.some((a) => a.severity === "danger");
+    bar.classList.toggle("has-danger", hasDanger);
+    $("alert-title").textContent = `要確認 (${alerts.length}件)`;
+    const dangerCount = alerts.filter((a) => a.severity === "danger").length;
+    const warnCount = alerts.length - dangerCount;
+    const parts = [];
+    if (dangerCount) parts.push(`対応必要 ${dangerCount}`);
+    if (warnCount) parts.push(`確認推奨 ${warnCount}`);
+    $("alert-sub").textContent = parts.join(" · ");
+
+    itemsBox.innerHTML = "";
+    for (const a of alerts) {
+      const row = el("div", `alert-item ${a.severity}`);
+      row.append(el("span", `alert-badge ${a.severity}`, a.label));
+      const jumpBtn = el("button", "alert-issue-btn", `#${a.issueNumber} ${a.issueTitle}`);
+      jumpBtn.type = "button";
+      jumpBtn.onclick = () => jumpToIssue(a.issueNumber, a.issueStatus);
+      row.append(jumpBtn);
+      const dur = formatDuration(a.elapsedMs);
+      if (dur) {
+        const elap = el("span", "elapsed", `経過 ${dur}`);
+        if (a.since) elap.title = `最終更新: ${formatLocalTime(a.since)}`;
+        row.append(elap);
+      }
+      if (a.threadLink) {
+        const link = el("a", "t3-jump", "T3で開く");
+        link.href = a.threadLink;
+        link.target = "_blank";
+        link.rel = "noopener";
+        row.append(link);
+      }
+      itemsBox.append(row);
+    }
+  }
+
+  function renderDeliver() {
+    const bar = $("deliver-bar");
+    const rs = state.releaseStatus;
+    const hasOutdatedBuild = !!(rs && ((rs.winSha && !rs.winUpToDate) || (rs.androidTag && !rs.androidUpToDate)));
+    const show = state.tab === "merged" || state.deliver?.running || (state.autoDeliver?.pendingCount > 0) || hasOutdatedBuild || (state.deliver?.log && state.tab === "review");
+    bar.hidden = !show;
+    if (!show) return;
+    if (rs && rs.masterSha) {
+      const winTxt = !rs.winSha ? "Win: 未配布" : (rs.winUpToDate ? `Win: 最新(${rs.winSha})` : `Win: 更新あり(${rs.winSha}→${rs.masterSha})`);
+      const andTxt = !rs.androidTag ? "Android: 未配布" : (rs.androidUpToDate ? `Android: 最新(${rs.androidTag})` : `Android: 更新あり(${rs.androidTag}→${rs.masterSha})`);
+      $("deliver-freshness").textContent = `${winTxt} · ${andTxt}`;
+    } else {
+      $("deliver-freshness").textContent = "";
+    }
+    for (const id of ["btn-deliver-all", "btn-deliver-win", "btn-deliver-android"]) {
+      $(id).disabled = !!state.deliver?.running;
+    }
+    const ad = state.autoDeliver;
+    const fmtTime = (iso) => new Date(iso).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
+    let autoTxt = "自動配布: 状態不明";
+    if (ad) {
+      if (!ad.enabled) autoTxt = "自動配布: 停止中";
+      else if (ad.error) autoTxt = `自動配布: 確認エラー (${ad.error.slice(0, 80)})`;
+      else if (ad.reason === "running" || (state.deliver?.running && state.deliver?.trigger === "auto")) autoTxt = "自動配布: 実行中";
+      else if (ad.reason === "waiting_quiet" && ad.nextRunAt) autoTxt = `自動配布: ${fmtTime(ad.nextRunAt)} に開始予定（配布待ち ${ad.pendingCount} 件・最後のマージから ${ad.quietMinutes} 分後）`;
+      else if (ad.reason === "already_attempted") autoTxt = `自動配布: この master は配布済み/試行済み（配布待ち ${ad.pendingCount} 件。失敗時は手動で再実行）`;
+      else if (ad.reason === "no_pending") autoTxt = "自動配布: 待機中（配布待ちなし）";
+      else autoTxt = `自動配布: 待機中 (${ad.reason || "-"})`;
+    }
+    const su = state.selfUpdate;
+    const SU_TXT = {
+      root_dirty: "本体チェックアウトに未コミット変更があるため master へ追従できません",
+      root_not_master: "本体チェックアウトが master 以外のため追従を止めています",
+      root_diverged: "本体 master が origin と分岐しているため追従できません",
+      restart_needed: "ボード更新あり（再起動が必要: register-logon-task.ps1）",
+      restart_after_delivery: "ボード更新あり（配布終了後に自動再起動）",
+    };
+    if (su?.error) autoTxt += ` · 本体追従エラー: ${su.error.slice(0, 80)}`;
+    else if (su?.reason && SU_TXT[su.reason]) autoTxt += ` · ${SU_TXT[su.reason]}`;
+    $("auto-deliver-status").textContent = autoTxt;
+    $("btn-auto-deliver-toggle").textContent = ad?.enabled ? "自動配布を止める" : "自動配布を再開";
+    const logEl = $("deliver-log");
+    if (state.deliver?.log) {
+      logEl.hidden = false;
+      logEl.textContent = state.deliver.log;
+      logEl.scrollTop = logEl.scrollHeight;
+    } else {
+      logEl.hidden = true;
+    }
+  }
+
+  function renderList() {
+    const box = $("list");
+    box.innerHTML = "";
+    let items = filteredIssues(state.tab);
+    if (items.length === 0) {
+      box.append(el("div", "notice", "この列に Issue はありません。"));
+      return;
+    }
+    if (state.tab === "doing") {
+      const rank = { danger: 0, warn: 1 };
+      items = [...items].sort((a, b) => {
+        const ra = rank[issueAlertSeverity(a)] ?? 2;
+        const rb = rank[issueAlertSeverity(b)] ?? 2;
+        return ra - rb;
+      });
+    }
+    for (const i of items) {
+      const sev = issueAlertSeverity(i);
+      const card = el("article", "card" + (sev ? ` has-${sev}` : ""));
+      card.id = `issue-card-${i.number}`;
+      const isBusy = state.busy.has(i.number);
+
+      // Top row
+      const top = el("div", "card-top");
+      const numLink = el("a", "num", `#${i.number}`);
+      numLink.href = i.url;
+      numLink.target = "_blank";
+      numLink.rel = "noopener";
+      top.append(numLink, el("div", "title", i.title));
+      const issueAgo = formatAgo(i.updatedAt);
+      if (issueAgo) {
+        const ts = el("span", "elapsed", `更新 ${issueAgo}`);
+        ts.title = `Issue 最終更新: ${formatLocalTime(i.updatedAt)}`;
+        top.append(ts);
+      }
+      card.append(top);
+
+      // Card alerts
+      if (i.alerts && i.alerts.length > 0) {
+        const alBox = el("div", "card-alerts");
+        for (const a of i.alerts) {
+          const row = el("div", `card-alert-row ${a.severity}`);
+          row.append(el("span", `alert-badge ${a.severity}`, a.label));
+          row.append(el("span", "", a.detail));
+          const dur = formatDuration(a.elapsedMs);
+          if (dur) {
+            const elap = el("span", "elapsed", `経過 ${dur}`);
+            if (a.since) elap.title = `最終更新: ${formatLocalTime(a.since)}`;
+            row.append(elap);
+          }
+          alBox.append(row);
+        }
+        card.append(alBox);
+      }
+
+      // Badges
+      const hasPrs = i.pullRequests && i.pullRequests.length > 0;
+      if (i.areas.length || i.prio || i.milestone || hasPrs) {
+        const badges = el("div", "badges");
+        if (i.milestone) badges.append(el("span", "badge ms", i.milestone.title));
+        if (i.prio) badges.append(el("span", `badge prio-${i.prio}`, `prio:${i.prio}`));
+        for (const a of i.areas) badges.append(el("span", "badge area", a));
+        if (hasPrs) {
+          for (const pr of i.pullRequests.slice(0, 2)) {
+            const prState = pr.mergedAt ? "マージ済" : (pr.state === "open" ? (pr.draft ? "Draft" : "Open") : "Closed");
+            const prLink = el("a", "badge", `PR #${pr.number} ${prState}`);
+            prLink.href = pr.url;
+            prLink.target = "_blank";
+            prLink.rel = "noopener";
+            prLink.style.textDecoration = "none";
+            if (pr.mergedAt) {
+              prLink.style.borderColor = "var(--purple)";
+              prLink.style.color = "var(--purple)";
+            } else if (pr.state === "open") {
+              prLink.style.borderColor = "var(--ok)";
+              prLink.style.color = "var(--ok)";
+            }
+            badges.append(prLink);
+          }
+        }
+        card.append(badges);
+      }
+
+      // 確認手順（配布待ち・確認待ちで常に見せる）
+      if (i.status === "merged" || i.status === "review") {
+        const vbox = el("div", "verify-box" + (i.verifySteps ? "" : " missing"));
+        vbox.append(el("div", "verify-title", i.verifySteps ? "確認手順" : "確認手順が書かれていません"));
+        vbox.append(el("p", "body-text", i.verifySteps || "作業スレッドに確認方法を聞くか、差し戻してください。"));
+        card.append(vbox);
+      }
+
+      // Linked T3 threads
+      if (i.threads && i.threads.length > 0) {
+        const thBox = el("div", "threads");
+        for (const t of i.threads.slice(0, 2)) {
+          const row = el("div", "thread-row");
+          const [stLabel, stCls] = THREAD_STATE[t.status] || [t.status || "不明", "t-other"];
+          row.append(el("span", `t-state ${stCls}`, stLabel));
+          const a = el("a", "", t.title);
+          a.href = t.link;
+          a.target = "_blank";
+          a.rel = "noopener";
+          row.append(a);
+          if (t.model) row.append(el("span", "muted", t.model));
+          const tAgo = formatAgo(t.updatedAt || t.createdAt);
+          if (tAgo) {
+            const te = el("span", "elapsed", tAgo);
+            te.title = `スレッド最終更新: ${formatLocalTime(t.updatedAt || t.createdAt)}`;
+            row.append(te);
+          }
+          thBox.append(row);
+        }
+        card.append(thBox);
+      }
+
+      // Actions row
+      const actions = el("div", "card-actions");
+
+      if (i.status === "memo") {
+        const bDiscuss = el("button", "primary small", "相談する (T3)");
+        bDiscuss.disabled = isBusy;
+        bDiscuss.onclick = () => startThread(i, "discuss");
+        const bReady = el("button", "small", "着手OKへ");
+        bReady.disabled = isBusy;
+        bReady.onclick = () => changeStatus(i.number, "ready");
+        actions.append(bDiscuss, bReady);
+      } else if (i.status === "ready") {
+        const bStart = el("button", "primary small", "着手 (worktree + T3)");
+        bStart.disabled = isBusy;
+        bStart.onclick = () => startThread(i, "worktree");
+        actions.append(bStart);
+      } else if (i.status === "review") {
+        const bOk = el("button", "ok small", "確認OK (完了)");
+        bOk.disabled = isBusy;
+        bOk.onclick = () => changeStatus(i.number, "closed", "実機確認OK（hako board から）");
+        const bNg = el("button", "ng small", "差し戻し");
+        bNg.disabled = isBusy;
+        bNg.onclick = () => {
+          if (state.rejectOpen.has(i.number)) state.rejectOpen.delete(i.number);
+          else state.rejectOpen.add(i.number);
+          renderList();
+        };
+        actions.append(bOk, bNg);
+      } else if (i.status === "merged") {
+        // 配布を待たずにユーザー判断で確認待ちへ進められる（ボード・ツールの変更など）
+        const workflowOnly = i.areas.length > 0 && i.areas.every((a) => a === "workflow" || a === "hub");
+        const bReview = el("button", "small", workflowOnly ? "反映済み → 確認待ちへ" : "確認待ちへ（手動）");
+        bReview.disabled = isBusy;
+        bReview.onclick = () => changeStatus(i.number, "review", "ユーザー判断で確認待ちへ移動（hako board から）");
+        actions.append(bReview);
+      }
+
+      const bDetail = el("button", "ghost small", state.expanded.has(i.number) ? "閉じる" : `詳細 (${i.commentsCount})`);
+      bDetail.onclick = () => {
+        if (state.expanded.has(i.number)) {
+          state.expanded.delete(i.number);
+          renderList();
+        } else {
+          state.expanded.add(i.number);
+          renderList();
+          loadComments(i.number);
+        }
+      };
+      actions.append(bDetail);
+
+      // Free status mover (never stuck!)
+      const sel = el("select", "status-select");
+      sel.disabled = isBusy;
+      sel.title = "任意の列へ移動";
+      for (const [k, lbl] of TABS) {
+        const opt = el("option", "", lbl);
+        opt.value = k;
+        if (k === i.status) opt.selected = true;
+        sel.append(opt);
+      }
+      sel.onchange = () => changeStatus(i.number, sel.value);
+      const move = el("label", "status-move", "移動:");
+      move.append(sel);
+      actions.append(move);
+      card.append(actions);
+
+      // Reject comment box
+      if (state.rejectOpen.has(i.number)) {
+        const rbox = el("div", "inline-box");
+        const ta = el("textarea", "");
+        ta.placeholder = "差し戻し理由・気になった点を書く（着手OKへ戻ります）";
+        const row = el("div", "card-actions");
+        const send = el("button", "ng small", "差し戻して着手OKへ");
+        send.onclick = () => changeStatus(i.number, "ready", "差し戻し:\n" + ta.value.trim());
+        const cancel = el("button", "ghost small", "やめる");
+        cancel.onclick = () => { state.rejectOpen.delete(i.number); renderList(); };
+        row.append(send, cancel);
+        rbox.append(ta, row);
+        card.append(rbox);
+      }
+
+      // Expanded detail
+      if (state.expanded.has(i.number)) {
+        const dbox = el("div", "inline-box");
+        dbox.append(el("p", "body-text", i.body || "（本文なし）"));
+
+        // Area toggles
+        const areaRow = el("div", "chip-group");
+        for (const a of AREAS) {
+          const ch = el("button", "chip" + (i.areas.includes(a) ? " active" : ""), a);
+          ch.onclick = () => toggleArea(i, a);
+          areaRow.append(ch);
+        }
+        dbox.append(areaRow);
+
+        // Comments
+        const cs = state.comments[i.number];
+        if (!cs) {
+          dbox.append(el("div", "muted", "コメント読み込み中..."));
+        } else {
+          for (const c of cs) {
+            const ci = el("div", "comment-item");
+            ci.append(el("div", "muted", `${c.author} · ${(c.createdAt || "").slice(0, 16).replace("T", " ")}`));
+            ci.append(el("div", "", c.body));
+            dbox.append(ci);
+          }
+        }
+
+        // Add comment
+        const cta = el("textarea", "");
+        cta.placeholder = "コメントを追記...";
+        const cbtn = el("button", "small", "コメント投稿");
+        cbtn.onclick = async () => {
+          const text = cta.value.trim();
+          if (!text) return;
+          cbtn.disabled = true;
+          try {
+            await api(`/api/issues/${i.number}/comments`, { method: "POST", body: { body: text } });
+            cta.value = "";
+            await loadComments(i.number);
+            showToast(`#${i.number} にコメントしました`);
+          } catch (e) {
+            showToast("投稿失敗: " + e.message);
+          } finally {
+            cbtn.disabled = false;
+          }
+        };
+        dbox.append(cta, cbtn);
+
+        // Danger zone
+        const dangerRow = el("div", "card-actions danger-zone");
+        dangerRow.append(el("span", "muted", "不要な Issue は削除できます（元に戻せません）"));
+        const bDel = el("button", "ng small", "Issue を削除");
+        bDel.disabled = isBusy;
+        bDel.onclick = () => deleteIssue(i);
+        dangerRow.append(bDel);
+        dbox.append(dangerRow);
+        card.append(dbox);
+      }
+
+      box.append(card);
+    }
+  }
+
+  function render() {
+    renderTabs();
+    renderAlerts();
+    renderDeliver();
+    renderList();
+  }
+
+  // Init static controls
+  const areaFilters = $("area-filters");
+  const allChip = el("button", "chip active", "all");
+  allChip.onclick = () => {
+    state.areaFilter = "";
+    [...areaFilters.children].forEach((c) => c.classList.remove("active"));
+    allChip.classList.add("active");
+    render();
+  };
+  areaFilters.append(allChip);
+  for (const a of AREAS) {
+    const c = el("button", "chip", a);
+    c.onclick = () => {
+      state.areaFilter = state.areaFilter === a ? "" : a;
+      [...areaFilters.children].forEach((x) => x.classList.remove("active"));
+      (state.areaFilter ? c : allChip).classList.add("active");
+      render();
+    };
+    areaFilters.append(c);
+  }
+
+  const qAreasBox = $("q-areas");
+  for (const a of AREAS) {
+    const c = el("button", "chip", a);
+    c.type = "button";
+    c.onclick = () => {
+      if (state.qAreas.has(a)) { state.qAreas.delete(a); c.classList.remove("active"); }
+      else { state.qAreas.add(a); c.classList.add("active"); }
+    };
+    qAreasBox.append(c);
+  }
+
+  $("q-more-btn").onclick = () => { $("q-more").hidden = !$("q-more").hidden; };
+  async function submitQuick() {
+    const title = $("q-title").value.trim();
+    if (!title) return;
+    $("q-err").hidden = true;
+    $("q-submit").disabled = true;
+    try {
+      const r = await api("/api/issues", {
+        method: "POST",
+        body: {
+          title,
+          body: $("q-body").value.trim(),
+          status: $("q-status").value,
+          prio: $("q-prio").value,
+          areas: [...state.qAreas],
+        },
+      });
+      $("q-title").value = "";
+      $("q-body").value = "";
+      state.qAreas.clear();
+      [...qAreasBox.children].forEach((x) => x.classList.remove("active"));
+      showToast(`#${r.number} を作成しました`);
+      await loadBoard();
+    } catch (e) {
+      $("q-err").textContent = "起票失敗: " + e.message;
+      $("q-err").hidden = false;
+    } finally {
+      $("q-submit").disabled = false;
+    }
+  }
+  $("q-submit").onclick = submitQuick;
+  $("q-title").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) submitQuick();
+  });
+
+  let searchComposing = false;
+  $("search").addEventListener("compositionstart", () => { searchComposing = true; });
+  $("search").addEventListener("compositionend", (e) => {
+    searchComposing = false;
+    state.search = e.target.value;
+    render();
+  });
+  $("search").addEventListener("input", (e) => {
+    if (searchComposing || e.isComposing) return;
+    state.search = e.target.value;
+    render();
+  });
+  $("btn-reload").onclick = loadBoard;
+
+  async function triggerDeliver(target) {
+    try {
+      const r = await api("/api/deliver", { method: "POST", body: { target } });
+      state.deliver = r.deliver;
+      renderDeliver();
+      pollDeliver();
+      showToast(`${target} 配布を開始しました`);
+    } catch (e) {
+      showToast("配布開始失敗: " + e.message);
+    }
+  }
+  $("btn-deliver-all").onclick = () => triggerDeliver("all");
+  $("btn-deliver-win").onclick = () => triggerDeliver("win");
+  $("btn-auto-deliver-toggle").onclick = async () => {
+    try {
+      const r = await api("/api/auto-deliver", { method: "POST", body: { enabled: !state.autoDeliver?.enabled } });
+      state.autoDeliver = r.autoDeliver;
+      renderDeliver();
+    } catch (e) {
+      showToast("自動配布の切り替え失敗: " + e.message);
+    }
+  };
+  $("btn-deliver-android").onclick = () => triggerDeliver("android");
+
+  loadBoard();
+})();
+</script>
+</body>
+</html>
