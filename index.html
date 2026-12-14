@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>hako board</title>
+<title>issue board</title>
 <style>
 :root {
   --bg: #111417;
@@ -59,12 +59,8 @@ h1 {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.repo-tag {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--muted);
-  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .spacer { flex: 1; }
 button, select, input, textarea {
@@ -73,6 +69,7 @@ button, select, input, textarea {
   background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: 7px;
+  min-width: 0;
 }
 button {
   padding: 6px 12px;
@@ -85,21 +82,39 @@ button:disabled { opacity: 0.45; cursor: default; }
 button.primary { background: var(--accent); color: #0a1017; border-color: var(--accent); font-weight: 600; }
 button.ok { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); font-weight: 600; }
 button.ng { background: var(--ng-bg); border-color: var(--ng); color: var(--ng); font-weight: 600; }
-button.purple { background: var(--purple-bg); border-color: var(--purple); color: var(--purple); font-weight: 600; }
 button.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 4px 8px; }
 button.small { padding: 4px 9px; font-size: 12.5px; }
 select {
   padding: 5px 8px;
   font-size: 13px;
   cursor: pointer;
+  max-width: 100%;
 }
-input[type="text"], input[type="search"], textarea {
+#repo-switch { max-width: 44vw; font-family: var(--mono); font-size: 12px; }
+input[type="text"], input[type="search"], input[type="password"], textarea {
   width: 100%;
   padding: 8px 10px;
   font-size: 15px;
   background: var(--surface);
 }
 textarea { resize: vertical; min-height: 68px; }
+
+#board { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+/* Settings panel */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.panel h2 { margin: 0; font-size: 15px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > label { font-size: 13px; font-weight: 600; }
+.field code { font-family: var(--mono); font-size: 12px; }
 
 /* Quick add */
 .quick-add {
@@ -111,7 +126,8 @@ textarea { resize: vertical; min-height: 68px; }
   flex-direction: column;
   gap: 8px;
 }
-.quick-row { display: flex; gap: 8px; align-items: center; }
+.quick-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.quick-row input[type="text"] { flex: 1 1 140px; }
 .quick-opts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 /* Filters & Tabs */
@@ -121,7 +137,7 @@ textarea { resize: vertical; min-height: 68px; }
   flex-wrap: wrap;
   align-items: center;
 }
-.toolbar input[type="search"] { flex: 1 1 200px; padding: 6px 10px; font-size: 14px; }
+.toolbar input[type="search"] { flex: 1 1 160px; padding: 6px 10px; font-size: 14px; }
 .chip-group { display: flex; gap: 5px; flex-wrap: wrap; }
 .chip {
   font-size: 12px;
@@ -131,6 +147,8 @@ textarea { resize: vertical; min-height: 68px; }
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .chip.active {
   background: var(--accent-bg);
@@ -174,31 +192,6 @@ nav.tabs button[aria-selected="true"] {
 nav.tabs button[aria-selected="true"] .count {
   background: var(--accent-bg);
   color: var(--accent);
-}
-
-/* Deliver bar */
-.deliver-bar {
-  background: var(--surface);
-  border: 1px solid var(--purple);
-  border-radius: var(--radius);
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.deliver-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.deliver-auto { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12px; }
-.deliver-log {
-  font-family: var(--mono);
-  font-size: 12px;
-  background: #0b0e11;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 8px;
-  max-height: 180px;
-  overflow: auto;
-  white-space: pre-wrap;
-  margin: 0;
 }
 
 /* Alert summary bar */
@@ -251,15 +244,6 @@ nav.tabs button[aria-selected="true"] .count {
   cursor: pointer;
 }
 .alert-issue-btn:hover { color: var(--accent); text-decoration: underline; }
-.alert-item a.t3-jump {
-  color: var(--accent);
-  text-decoration: none;
-  font-weight: 600;
-  margin-left: auto;
-  white-space: nowrap;
-}
-.alert-item a.t3-jump:hover { text-decoration: underline; }
-
 .alert-badge {
   font-size: 11px;
   padding: 1px 7px;
@@ -269,7 +253,6 @@ nav.tabs button[aria-selected="true"] .count {
 }
 .alert-badge.danger { background: var(--ng-bg); color: var(--ng); border: 1px solid var(--ng); }
 .alert-badge.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
-
 .tab-alert {
   font-family: var(--mono);
   font-size: 11px;
@@ -298,6 +281,7 @@ article.card {
   display: flex;
   flex-direction: column;
   gap: 9px;
+  min-width: 0;
 }
 article.card.has-warn { border-left: 3px solid var(--warn); }
 article.card.has-danger { border-left: 3px solid var(--ng); }
@@ -341,7 +325,7 @@ article.card.flash {
 .title {
   font-weight: 700;
   font-size: 15px;
-  flex: 1 1 200px;
+  flex: 1 1 160px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -353,36 +337,14 @@ article.card.flash {
   background: var(--surface-2);
   color: var(--muted);
   border: 1px solid var(--line);
+  text-decoration: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .badge.area { color: var(--fg); }
 .badge.prio-high { background: var(--ng-bg); border-color: var(--ng); color: var(--ng); }
 .badge.prio-mid { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
 .badge.ms { background: var(--purple-bg); border-color: var(--purple); color: var(--purple); }
-
-/* Thread links */
-.threads { display: flex; flex-direction: column; gap: 5px; }
-.thread-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 12.5px;
-  background: var(--surface-2);
-  padding: 5px 9px;
-  border-radius: 7px;
-}
-.thread-row a { color: var(--accent); text-decoration: none; font-weight: 600; }
-.thread-row a:hover { text-decoration: underline; }
-.t-state {
-  font-size: 11.5px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-weight: 600;
-}
-.t-running { background: var(--warn-bg); color: var(--warn); }
-.t-waiting { background: var(--ng-bg); color: var(--ng); }
-.t-completed { background: var(--ok-bg); color: var(--ok); }
-.t-other { background: var(--bg); color: var(--muted); }
 
 .card-actions {
   display: flex;
@@ -411,6 +373,7 @@ article.card.flash {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
 }
 .body-text {
   font-size: 13.5px;
@@ -450,11 +413,13 @@ article.card.flash {
   z-index: 99;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 10px;
   max-width: calc(100vw - 24px);
+  overflow-wrap: anywhere;
 }
-.toast a { color: var(--accent); font-weight: 700; }
-.err { color: var(--ng); font-size: 13px; }
+.toast a { color: var(--accent); font-weight: 700; white-space: nowrap; }
+.err { color: var(--ng); font-size: 13px; overflow-wrap: anywhere; }
 .verify-box {
   background: var(--ok-bg);
   border: 1px solid var(--ok);
@@ -477,79 +442,486 @@ article.card.flash {
 <body>
 <main>
   <header>
-    <h1>hako <span class="repo-tag" id="repo-tag"></span></h1>
+    <h1 id="app-title">issue board</h1>
+    <select id="repo-switch" hidden title="リポジトリ切り替え"></select>
     <span class="spacer"></span>
     <span class="muted" id="sync-time"></span>
     <button class="small" id="btn-reload">更新</button>
+    <button class="small" id="btn-settings">設定</button>
   </header>
 
-  <section class="quick-add">
-    <div class="quick-row">
-      <input type="text" id="q-title" placeholder="メモ・Issue を1行で起票（Enter で追加）" autocomplete="off">
-      <button class="primary" id="q-submit">追加</button>
-      <button class="small ghost" id="q-more-btn">詳細</button>
+  <section id="settings" class="panel" hidden>
+    <h2>設定</h2>
+    <div class="field">
+      <label for="set-token">アクセストークン（fine-grained PAT）</label>
+      <input type="password" id="set-token" placeholder="ghp_..." autocomplete="off">
+      <p class="muted">トークンはこのブラウザの localStorage にのみ保存され、api.github.com への直接呼び出しにだけ使います。サーバーには送信されません。必要な権限: Issues 読み書き / Pull requests 読み取り / Metadata。Issue の完全削除（deleteIssue）にはリポジトリ管理者権限が必要です。</p>
     </div>
-    <div id="q-more" hidden style="display:flex;flex-direction:column;gap:8px;">
-      <textarea id="q-body" placeholder="本文・メモ（任意）"></textarea>
-      <div class="quick-opts">
-        <select id="q-status">
-          <option value="memo">メモ・相談</option>
-          <option value="ready">着手OK</option>
-          <option value="hold">保留</option>
-        </select>
-        <select id="q-prio">
-          <option value="">優先度なし</option>
-          <option value="high">優先度: 高</option>
-          <option value="mid">優先度: 中</option>
-          <option value="low">優先度: 低</option>
-        </select>
-        <div class="chip-group" id="q-areas"></div>
+    <div class="field">
+      <label for="set-repos">リポジトリ（1行に1つ <code>owner/name</code>）</label>
+      <textarea id="set-repos" rows="4" placeholder="owner/name" spellcheck="false"></textarea>
+    </div>
+    <div class="card-actions">
+      <button class="primary" id="btn-save-settings">保存して読み込む</button>
+      <button class="ghost" id="btn-cancel-settings" hidden>閉じる</button>
+    </div>
+    <div class="err" id="settings-err" hidden></div>
+  </section>
+
+  <div id="board" hidden>
+    <section class="quick-add">
+      <div class="quick-row">
+        <input type="text" id="q-title" placeholder="メモ・Issue を1行で起票（Enter で追加）" autocomplete="off">
+        <button class="primary" id="q-submit">追加</button>
+        <button class="small ghost" id="q-more-btn">詳細</button>
       </div>
-    </div>
-    <div class="err" id="q-err" hidden></div>
-  </section>
+      <div id="q-more" hidden style="display:flex;flex-direction:column;gap:8px;">
+        <textarea id="q-body" placeholder="本文・メモ（任意）"></textarea>
+        <div class="quick-opts">
+          <select id="q-status">
+            <option value="memo">メモ・相談</option>
+            <option value="ready">着手OK</option>
+            <option value="hold">保留</option>
+          </select>
+          <select id="q-prio">
+            <option value="">優先度なし</option>
+            <option value="high">優先度: 高</option>
+            <option value="mid">優先度: 中</option>
+            <option value="low">優先度: 低</option>
+          </select>
+          <select id="q-milestone">
+            <option value="">マイルストーンなし</option>
+          </select>
+          <div class="chip-group" id="q-areas"></div>
+        </div>
+      </div>
+      <div class="err" id="q-err" hidden></div>
+    </section>
 
-  <div class="toolbar">
-    <input type="search" id="search" placeholder="検索（番号・タイトル・本文）" autocomplete="off">
-    <div class="chip-group" id="area-filters"></div>
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="検索（番号・タイトル・本文）" autocomplete="off">
+      <div class="chip-group" id="area-filters"></div>
+    </div>
+
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+
+    <section id="alert-bar" class="alert-bar" hidden>
+      <div class="alert-head">
+        <strong id="alert-title">要確認</strong>
+        <span class="muted" id="alert-sub"></span>
+      </div>
+      <div class="alert-items" id="alert-items"></div>
+    </section>
+
+    <div id="global-err" class="err" hidden></div>
+    <section id="list" class="list"></section>
   </div>
-
-  <nav class="tabs" id="tabs" role="tablist"></nav>
-
-  <section id="alert-bar" class="alert-bar" hidden>
-    <div class="alert-head">
-      <strong id="alert-title">要確認</strong>
-      <span class="muted" id="alert-sub"></span>
-    </div>
-    <div class="alert-items" id="alert-items"></div>
-  </section>
-
-  <section id="deliver-bar" class="deliver-bar" hidden>
-    <div class="deliver-head">
-      <strong>実機ビルド配布（master から）</strong>
-      <span class="muted" id="deliver-freshness"></span>
-      <span class="spacer"></span>
-      <button class="purple small" id="btn-deliver-all">一括配布 (Win+Android)</button>
-      <button class="small" id="btn-deliver-win">Win のみ</button>
-      <button class="small" id="btn-deliver-android">Android のみ</button>
-    </div>
-    <div class="deliver-auto">
-      <span class="muted" id="auto-deliver-status"></span>
-      <button class="small" id="btn-auto-deliver-toggle"></button>
-    </div>
-    <pre class="deliver-log" id="deliver-log" hidden></pre>
-  </section>
-
-  <div id="threads-err" class="err" hidden></div>
-  <div id="global-err" class="err" hidden></div>
-  <section id="list" class="list"></section>
 </main>
 
 <div class="toast" id="toast" hidden></div>
 
-<script>
+<script id="gh-client">
+// GitHub API クライアント + Pure ロジック（DOM に触らない。テストからは fetch をモックして検証する）
+window.GH = (() => {
+  "use strict";
+  const API_BASE = "https://api.github.com";
+  const GRAPHQL_URL = "https://api.github.com/graphql";
+  const STATUS_KEYS = ["memo", "ready", "doing", "merged", "review", "hold", "closed"];
+  const PRIO_KEYS = ["high", "mid", "low"];
+  const DOING_WARN_MS = 24 * 60 * 60 * 1000;   // doing 経過 24h で警告
+  const DOING_DANGER_MS = 72 * 60 * 60 * 1000; // 72h で危険
+  const MAX_DOING_TIMELINE = 50;               // doing since を取りに行く上限
+
+  let TOKEN = "";
+  function configure(opts = {}) {
+    if (typeof opts.token === "string") TOKEN = opts.token;
+  }
+  function getToken() { return TOKEN; }
+
+  function rateLimitResetHint(headers) {
+    try {
+      const r = headers && typeof headers.get === "function" ? headers.get("x-ratelimit-reset") : null;
+      if (r) {
+        const d = new Date(Number(r) * 1000);
+        if (!Number.isNaN(d.getTime())) return `リセット時刻: ${d.toLocaleString("ja-JP")}。`;
+      }
+    } catch {}
+    return "";
+  }
+
+  function apiError(res, data) {
+    const msg = data && data.message ? String(data.message) : `${res.status} ${res.statusText || ""}`.trim();
+    if (res.status === 401) {
+      return new Error(`トークンが無効です (401: ${msg})。設定画面でトークンを見直してください。`);
+    }
+    if (res.status === 403) {
+      let remaining = null;
+      try {
+        remaining = res.headers && typeof res.headers.get === "function" ? res.headers.get("x-ratelimit-remaining") : null;
+      } catch {}
+      if (remaining === "0" || /rate limit/i.test(msg)) {
+        return new Error(`GitHub のレート制限に達しました (403)。${rateLimitResetHint(res.headers)} しばらく待ってから「更新」を押してください。`);
+      }
+      return new Error(`権限不足またはアクセス拒否です (403: ${msg})。トークンのスコープとリポジトリへのアクセス権を確認してください。`);
+    }
+    if (res.status === 404) {
+      return new Error(`見つかりません (404: ${msg})。リポジトリ名 (owner/name) とトークンの権限を確認してください。`);
+    }
+    return new Error(`${res.status} ${msg}`);
+  }
+
+  async function ghRequest(method, path, body) {
+    if (!TOKEN) throw new Error("アクセストークンが設定されていません。設定画面で入力してください。");
+    const url = /^https?:\/\//.test(path) ? path : API_BASE + path;
+    const headers = {
+      "Accept": "application/vnd.github+json",
+      "Authorization": `Bearer ${TOKEN}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    let res;
+    try {
+      res = await fetch(url, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+      });
+    } catch (e) {
+      throw new Error("ネットワークエラー: " + (e && e.message ? e.message : String(e)));
+    }
+    if (res.status === 204) return null;
+    let data = null;
+    try { data = await res.json(); } catch { data = null; }
+    if (!res.ok) throw apiError(res, data);
+    return data;
+  }
+
+  async function ghGraphql(query, variables) {
+    const res = await ghRequest("POST", GRAPHQL_URL, { query, variables });
+    if (res && Array.isArray(res.errors) && res.errors.length > 0) {
+      const err = new Error(res.errors.map((e) => (e && e.message) || String(e)).join("; "));
+      err.graphqlErrors = res.errors;
+      throw err;
+    }
+    return res ? res.data : null;
+  }
+
+  // ---- 一覧系（読み込み時の呼び出しはこれらだけ） ----
+  function listIssues(repo) {
+    return ghRequest("GET", `/repos/${repo}/issues?state=all&per_page=100&sort=updated&direction=desc`);
+  }
+  function listPulls(repo) {
+    return ghRequest("GET", `/repos/${repo}/pulls?state=all&per_page=50&sort=updated&direction=desc`);
+  }
+  function listMilestones(repo) {
+    return ghRequest("GET", `/repos/${repo}/milestones?state=open&per_page=100`);
+  }
+  function listLabels(repo) {
+    return ghRequest("GET", `/repos/${repo}/labels?per_page=100`);
+  }
+  function listComments(repo, num) {
+    return ghRequest("GET", `/repos/${repo}/issues/${num}/comments?per_page=100`);
+  }
+  function getIssue(repo, num) {
+    return ghRequest("GET", `/repos/${repo}/issues/${num}`);
+  }
+
+  // ---- 起票 ----
+  function createIssue(repo, { title, body = "", status = "memo", prio = "", areas = [], validAreas = null, milestone = null } = {}) {
+    const safeTitle = String(title || "").trim();
+    if (!safeTitle) throw new Error("タイトルが空です。");
+    const statusKey = STATUS_KEYS.includes(status) && status !== "closed" ? status : "memo";
+    const labels = [`status:${statusKey}`];
+    const allow = validAreas ? new Set(validAreas) : null;
+    for (const a of areas) {
+      const name = String(a || "").trim();
+      if (name && (!allow || allow.has(name))) labels.push(`area:${name}`);
+    }
+    if (PRIO_KEYS.includes(prio)) labels.push(`prio:${prio}`);
+    const payload = { title: safeTitle, body: String(body || "").trim(), labels };
+    if (milestone) payload.milestone = Number(milestone);
+    return ghRequest("POST", `/repos/${repo}/issues`, payload);
+  }
+
+  // ---- 状態変更: status:* 付け替え + 完了なら閉じる / 完了から戻すなら開き直す + 任意コメント ----
+  async function setIssueStatus(repo, num, nextStatus, comment = "") {
+    if (!STATUS_KEYS.includes(nextStatus)) throw new Error(`不正な状態です: ${nextStatus}`);
+    const issue = await getIssue(repo, num);
+    if (!issue) throw new Error(`#${num} が見つかりません。`);
+    const names = labelNames(issue.labels);
+    const keepLabels = names.filter((n) => !n.startsWith("status:"));
+    const nextLabels = nextStatus === "closed" ? keepLabels : [...keepLabels, `status:${nextStatus}`];
+    await ghRequest("PUT", `/repos/${repo}/issues/${num}/labels`, { labels: nextLabels });
+    const text = String(comment || "").trim();
+    if (text) {
+      await ghRequest("POST", `/repos/${repo}/issues/${num}/comments`, { body: text });
+    }
+    if (nextStatus === "closed" && issue.state !== "closed") {
+      await ghRequest("PATCH", `/repos/${repo}/issues/${num}`, { state: "closed", state_reason: "completed" });
+    } else if (nextStatus !== "closed" && issue.state === "closed") {
+      await ghRequest("PATCH", `/repos/${repo}/issues/${num}`, { state: "open" });
+    }
+    return { ok: true, number: num, status: nextStatus };
+  }
+
+  // ---- area / prio ラベルの付け替え（他のラベルは維持） ----
+  async function setIssueLabels(repo, num, { areas = [], prio = "", validAreas = null } = {}) {
+    const issue = await getIssue(repo, num);
+    if (!issue) throw new Error(`#${num} が見つかりません。`);
+    const names = labelNames(issue.labels);
+    const base = names.filter((n) => !n.startsWith("area:") && !n.startsWith("prio:"));
+    const allow = validAreas ? new Set(validAreas) : null;
+    const nextAreas = areas
+      .map((a) => String(a || "").trim())
+      .filter((a) => a && (!allow || allow.has(a)))
+      .map((a) => `area:${a}`);
+    const nextPrio = PRIO_KEYS.includes(prio) ? [`prio:${prio}`] : [];
+    const nextLabels = [...new Set([...base, ...nextAreas, ...nextPrio])];
+    await ghRequest("PUT", `/repos/${repo}/issues/${num}/labels`, { labels: nextLabels });
+    return { ok: true, labels: nextLabels };
+  }
+
+  // ---- コメント ----
+  function addComment(repo, num, body) {
+    const text = String(body || "").trim();
+    if (!text) throw new Error("コメントが空です。");
+    return ghRequest("POST", `/repos/${repo}/issues/${num}/comments`, { body: text });
+  }
+
+  // ---- Issue 削除: REST には無く GraphQL の deleteIssue のみ（管理者権限が必要） ----
+  async function deleteIssue(repo, num) {
+    const issue = await getIssue(repo, num);
+    if (!issue) throw new Error(`#${num} が見つかりません。`);
+    if (issue.pull_request) throw new Error(`#${num} は PR のため削除できません。`);
+    if (!issue.node_id) throw new Error(`#${num} の node_id を取得できませんでした。`);
+    await ghGraphql(
+      "mutation($id: ID!) { deleteIssue(input: { issueId: $id }) { clientMutationId } }",
+      { id: issue.node_id }
+    );
+    return { ok: true, number: num };
+  }
+
+  // ---- 削除できないときの代替: not planned で閉じる ----
+  function closeNotPlanned(repo, num) {
+    return ghRequest("PATCH", `/repos/${repo}/issues/${num}`, { state: "closed", state_reason: "not_planned" });
+  }
+
+  // ---- doing になった時刻（timeline の labeled イベント。取れなければ null） ----
+  async function fetchDoingSince(repo, issue) {
+    try {
+      const tl = await ghRequest("GET", `/repos/${repo}/issues/${issue.number}/timeline?per_page=100`);
+      let latest = null;
+      for (const ev of tl || []) {
+        if (ev && ev.event === "labeled" && ev.label && ev.label.name === "status:doing") {
+          const t = Date.parse(ev.created_at || "");
+          if (!Number.isNaN(t) && (latest === null || t > latest)) latest = t;
+        }
+      }
+      return latest === null ? null : new Date(latest).toISOString();
+    } catch {
+      return null;
+    }
+  }
+
+  // ---- pure helpers ----
+  function labelNames(labels) {
+    return (labels || [])
+      .map((l) => (typeof l === "string" ? l : l && l.name))
+      .filter(Boolean);
+  }
+
+  function extractStatus(issue) {
+    if (issue.state === "closed") return "closed";
+    const names = labelNames(issue.labels);
+    for (const s of ["review", "merged", "doing", "ready", "hold", "memo"]) {
+      if (names.includes(`status:${s}`)) return s;
+    }
+    return "memo";
+  }
+
+  function extractAreas(labels) {
+    return labelNames(labels)
+      .filter((n) => n.startsWith("area:"))
+      .map((n) => n.slice(5));
+  }
+
+  function extractPrio(labels) {
+    const found = labelNames(labels).find((n) => n.startsWith("prio:"));
+    return found ? found.slice(5) : "";
+  }
+
+  // Issue 本文の「確認手順」セクション読み取り（マーカー形式は hako の verify.mjs と同一）
+  const VERIFY_START = "<!" + "-- hako:verify:start -->";
+  const VERIFY_END = "<!" + "-- hako:verify:end -->";
+  function extractVerifySteps(body) {
+    const text = String(body || "").replace(/\r\n/g, "\n");
+    const start = text.indexOf(VERIFY_START);
+    if (start < 0) return "";
+    const from = start + VERIFY_START.length;
+    const end = text.indexOf(VERIFY_END, from);
+    const inner = (end < 0 ? text.slice(from) : text.slice(from, end)).trim();
+    return inner.replace(/^##\s*確認手順\s*\n?/, "").trim();
+  }
+
+  // PR から Issue 番号を拾う（ブランチ名 / タイトルの #番号 / 本文の closes #番号 などと本文中の #番号）
+  function extractIssueNumbersFromPr(pr) {
+    const nums = new Set();
+    if (!pr) return nums;
+    const headRef = String(pr.headRef || (pr.head && pr.head.ref) || "");
+    const branchPatterns = [
+      /^hako\/(\d+)(?:-|$)/i,
+      /(?:^|\/)issue[-_]?(\d+)(?:-|_|$)/i,
+    ];
+    for (const re of branchPatterns) {
+      const m = headRef.match(re);
+      if (m) nums.add(Number(m[1]));
+    }
+    const title = String(pr.title || "");
+    for (const m of title.matchAll(/#(\d+)\b/g)) nums.add(Number(m[1]));
+    const body = String(pr.body || "");
+    for (const m of body.matchAll(/(?:closes|close|closed|fixes|fix|fixed|resolves|resolve|resolved|refs|ref)\s+#(\d+)\b/gi)) {
+      nums.add(Number(m[1]));
+    }
+    for (const m of body.matchAll(/#(\d+)\b/g)) nums.add(Number(m[1]));
+    return nums;
+  }
+
+  function summarizePr(pr) {
+    return {
+      number: pr.number,
+      title: pr.title || "",
+      state: pr.state || "",
+      draft: !!pr.draft,
+      url: pr.html_url || "",
+      headRef: (pr.head && pr.head.ref) || "",
+      createdAt: pr.created_at || null,
+      updatedAt: pr.updated_at || null,
+      mergedAt: pr.merged_at || null,
+    };
+  }
+
+  function buildPullsByIssue(pulls) {
+    const map = new Map();
+    for (const pr of pulls || []) {
+      for (const num of extractIssueNumbersFromPr(pr)) {
+        if (!map.has(num)) map.set(num, []);
+        map.get(num).push(summarizePr(pr));
+      }
+    }
+    return map;
+  }
+
+  function buildIssueView(issue, prs = []) {
+    const labels = labelNames(issue.labels);
+    return {
+      number: issue.number,
+      title: issue.title,
+      body: issue.body || "",
+      state: issue.state,
+      url: issue.html_url,
+      commentsCount: issue.comments || 0,
+      createdAt: issue.created_at,
+      updatedAt: issue.updated_at,
+      closedAt: issue.closed_at,
+      milestone: issue.milestone ? { number: issue.milestone.number, title: issue.milestone.title } : null,
+      status: extractStatus(issue),
+      areas: extractAreas(labels),
+      prio: extractPrio(labels),
+      labels,
+      verifySteps: extractVerifySteps(issue.body),
+      pullRequests: prs,
+      doingSince: null,
+      alerts: [],
+    };
+  }
+
+  function calcElapsedMs(iso, nowMs) {
+    if (!iso) return null;
+    const t = Date.parse(iso);
+    if (Number.isNaN(t)) return null;
+    return Math.max(0, nowMs - t);
+  }
+
+  // スレッドに頼らない警告のみ: 確認手順なし / マージ済みなのに作業中 / doing が長時間
+  function evaluateAlerts(view, opts = {}) {
+    const nowMs = opts.nowMs != null ? opts.nowMs : Date.now();
+    if (!view || view.status === "closed") return [];
+    const alerts = [];
+    const prs = Array.isArray(view.pullRequests) ? view.pullRequests : [];
+    const mergedPrs = prs.filter((p) => !!p.mergedAt);
+
+    if ((view.status === "merged" || view.status === "review") && !view.verifySteps) {
+      const since = view.updatedAt || view.createdAt || null;
+      alerts.push({
+        code: "no_verify_steps",
+        severity: "warn",
+        label: "確認手順なし",
+        detail: "Issue 本文に確認手順が書かれていません",
+        since,
+        elapsedMs: calcElapsedMs(since, nowMs),
+      });
+    }
+
+    if (view.status === "doing") {
+      if (mergedPrs.length > 0) {
+        const latest = mergedPrs[0];
+        const since = latest.mergedAt || view.updatedAt || null;
+        alerts.push({
+          code: "merged_pr_still_doing",
+          severity: "warn",
+          label: "状態更新漏れ",
+          detail: `PR #${latest.number} はマージ済みですが作業中のままです`,
+          since,
+          elapsedMs: calcElapsedMs(since, nowMs),
+        });
+      } else {
+        const since = view.doingSince || view.updatedAt || view.createdAt || null;
+        const elapsedMs = calcElapsedMs(since, nowMs);
+        if (elapsedMs !== null && elapsedMs >= DOING_DANGER_MS) {
+          alerts.push({ code: "doing_long", severity: "danger", label: "長時間作業中", detail: "doing になってから長時間経過しています", since, elapsedMs });
+        } else if (elapsedMs !== null && elapsedMs >= DOING_WARN_MS) {
+          alerts.push({ code: "doing_long", severity: "warn", label: "長時間作業中", detail: "doing になってから時間が経っています", since, elapsedMs });
+        }
+      }
+    }
+    return alerts;
+  }
+
+  function buildBoardAlerts(views) {
+    const rank = { danger: 0, warn: 1 };
+    const flat = [];
+    for (const v of views || []) {
+      for (const a of v.alerts || []) {
+        flat.push({ issueNumber: v.number, issueTitle: v.title, issueStatus: v.status, issueUrl: v.url, ...a });
+      }
+    }
+    flat.sort((a, b) => {
+      const sr = (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9);
+      if (sr !== 0) return sr;
+      return (b.elapsedMs ?? -1) - (a.elapsedMs ?? -1);
+    });
+    return flat;
+  }
+
+  return {
+    configure, getToken, ghRequest, ghGraphql,
+    listIssues, listPulls, listMilestones, listLabels, listComments, getIssue,
+    createIssue, setIssueStatus, setIssueLabels, addComment,
+    deleteIssue, closeNotPlanned, fetchDoingSince,
+    labelNames, extractStatus, extractAreas, extractPrio, extractVerifySteps,
+    extractIssueNumbersFromPr, summarizePr, buildPullsByIssue, buildIssueView,
+    calcElapsedMs, evaluateAlerts, buildBoardAlerts,
+    STATUS_KEYS, PRIO_KEYS, DOING_WARN_MS, DOING_DANGER_MS, MAX_DOING_TIMELINE,
+    API_BASE, GRAPHQL_URL,
+  };
+})();
+</script>
+
+<script id="app">
 (() => {
   "use strict";
+  const GH = window.GH;
+
   const TABS = [
     ["review", "確認待ち"],
     ["merged", "配布待ち"],
@@ -560,29 +932,45 @@ article.card.flash {
     ["closed", "完了"],
   ];
   const STATUS_LABEL = Object.fromEntries(TABS);
-  const AREAS = ["core", "win", "android", "hub", "workflow"];
-  const THREAD_STATE = {
-    running:   ["実行中",   "t-running"],
-    starting:  ["起動中",   "t-running"],
-    preparing: ["準備中",   "t-running"],
-    queued:    ["待機中",   "t-running"],
-    waiting:   ["質問待ち", "t-waiting"],
-    completed: ["完了",     "t-completed"],
-    failed:    ["失敗",     "t-waiting"],
-    interrupted: ["中断",   "t-other"],
-    idle:      ["待機",     "t-other"],
+
+  // ---- localStorage（読み書きは try/catch で包む） ----
+  const K = {
+    token: "issueboard:token",
+    repos: "issueboard:repos",
+    repo: "issueboard:repo",
+    tab: "issueboard:tab",
+  };
+  const store = {
+    get(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v == null ? fallback : v;
+      } catch {
+        return fallback;
+      }
+    },
+    set(key, value) {
+      try { localStorage.setItem(key, value); } catch {}
+    },
   };
 
-  let state = {
-    repo: "",
-    issues: [],
-    alerts: [],
-    threadsError: null,
-    serverNowMs: Date.now(),
+  function parseRepos(text) {
+    const out = [];
+    for (const line of String(text || "").split(/[\n,]/)) {
+      const t = line.trim();
+      if (t && /^[\w.-]+\/[\w.-]+$/.test(t) && !out.includes(t)) out.push(t);
+    }
+    return out;
+  }
+
+  const state = {
+    token: store.get(K.token, ""),
+    repos: parseRepos(store.get(K.repos, "")),
+    repo: store.get(K.repo, ""),
+    areas: [],
     milestones: [],
-    deliver: null,
-    autoDeliver: null,
-    tab: localStorage.getItem("hako-board:tab") || "ready",
+    issues: [],
+    tab: store.get(K.tab, "ready"),
     areaFilter: "",
     search: "",
     qAreas: new Set(),
@@ -590,8 +978,41 @@ article.card.flash {
     rejectOpen: new Set(),
     comments: {},
     busy: new Set(),
+    settingsOpen: false,
+    nowMs: Date.now(),
+    loadedAt: null,
+  };
+  if (!state.repos.includes(state.repo)) state.repo = state.repos[0] || "";
+  function configured() {
+    return !!(state.token && state.repo);
+  }
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
   };
 
+  let toastTimer = null;
+  function showToast(text, linkUrl, linkLabel) {
+    const t = $("toast");
+    t.innerHTML = "";
+    t.append(document.createTextNode(text));
+    if (linkUrl) {
+      const a = el("a", "", linkLabel || "開く");
+      a.href = linkUrl;
+      a.target = "_blank";
+      a.rel = "noopener";
+      t.append(a);
+    }
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, linkUrl ? 9000 : 3500);
+  }
+
+  // ----時刻まわり ----
   function formatDuration(ms) {
     if (ms == null || Number.isNaN(ms) || ms < 0) return "";
     const totalMin = Math.floor(ms / 60000);
@@ -606,10 +1027,7 @@ article.card.flash {
   }
 
   function calcElapsed(iso) {
-    if (!iso) return null;
-    const t = Date.parse(iso);
-    if (Number.isNaN(t)) return null;
-    return Math.max(0, state.serverNowMs - t);
+    return GH.calcElapsedMs(iso, state.nowMs);
   }
 
   function formatAgo(iso) {
@@ -641,7 +1059,7 @@ article.card.flash {
   function jumpToIssue(issueNumber, issueStatus) {
     if (issueStatus && state.tab !== issueStatus) {
       state.tab = issueStatus;
-      localStorage.setItem("hako-board:tab", issueStatus);
+      store.set(K.tab, issueStatus);
       render();
     }
     requestAnimationFrame(() => {
@@ -654,124 +1072,86 @@ article.card.flash {
     });
   }
 
-  const $ = (id) => document.getElementById(id);
-  const el = (tag, cls, text) => {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text != null) e.textContent = text;
-    return e;
-  };
-
-  let toastTimer = null;
-  function showToast(text, linkUrl, linkLabel) {
-    const t = $("toast");
-    t.innerHTML = "";
-    t.append(document.createTextNode(text));
-    if (linkUrl) {
-      const a = el("a", "", linkLabel || "T3で開く");
-      a.href = linkUrl;
-      a.target = "_blank";
-      a.rel = "noopener";
-      t.append(a);
-    }
-    t.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, linkUrl ? 9000 : 3500);
-  }
-
-  async function api(path, opts = {}) {
-    const method = opts.method || "GET";
-    const res = await fetch(path, {
-      method,
-      // 変更系は常に JSON として送る（サーバー側の同一オリジン確認に使う）
-      headers: method !== "GET" ? { "Content-Type": "application/json" } : {},
-      body: opts.body ? JSON.stringify(opts.body) : undefined,
-      cache: "no-store",
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `${res.status} ${res.statusText}`);
-    return data;
-  }
-
+  // ---- データ読み込み ----
   async function loadBoard() {
     $("global-err").hidden = true;
+    if (!configured()) { render(); return; }
+    GH.configure({ token: state.token });
     try {
-      const data = await api("/api/board");
-      state.repo = data.repo || "";
-      state.issues = data.issues || [];
-      state.alerts = data.alerts || [];
-      state.threadsError = data.threadsError || null;
-      state.serverNowMs = data.serverTime ? Date.parse(data.serverTime) || Date.now() : Date.now();
-      state.milestones = data.milestones || [];
-      state.deliver = data.deliver || null;
-      state.autoDeliver = data.autoDeliver || null;
-      state.selfUpdate = data.selfUpdate || null;
-      state.releaseStatus = data.releaseStatus || null;
-      $("repo-tag").textContent = state.repo;
-      $("sync-time").textContent = new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
-      const thErrEl = $("threads-err");
-      if (state.threadsError) {
-        thErrEl.textContent = "T3 スレッド取得エラー（スレッド由来の警告を一部スキップ中）: " + state.threadsError;
-        thErrEl.hidden = false;
-      } else {
-        thErrEl.hidden = true;
-      }
+      const [rawIssues, rawPulls, milestones, labels] = await Promise.all([
+        GH.listIssues(state.repo),
+        GH.listPulls(state.repo).catch(() => []),
+        GH.listMilestones(state.repo).catch(() => []),
+        GH.listLabels(state.repo).catch(() => []),
+      ]);
+      state.areas = GH.extractAreas(labels || []).sort();
+      if (state.areaFilter && !state.areas.includes(state.areaFilter)) state.areaFilter = "";
+      state.milestones = (milestones || []).map((m) => ({ number: m.number, title: m.title }));
+      const pullsByIssue = GH.buildPullsByIssue(rawPulls || []);
+      const views = (rawIssues || [])
+        .filter((i) => !i.pull_request)
+        .map((i) => GH.buildIssueView(i, pullsByIssue.get(i.number) || []));
+      // doing になった時刻を timeline から取る（取れなければ updated_at にフォールバック）
+      const doingViews = views.filter((v) => v.status === "doing").slice(0, GH.MAX_DOING_TIMELINE || 50);
+      await Promise.all(doingViews.map(async (v) => {
+        v.doingSince = (await GH.fetchDoingSince(state.repo, v)) || v.updatedAt || null;
+      }));
+      state.nowMs = Date.now();
+      for (const v of views) v.alerts = GH.evaluateAlerts(v, { nowMs: state.nowMs });
+      state.issues = views;
+      state.loadedAt = Date.now();
       render();
-      if (state.deliver?.running) pollDeliver();
     } catch (e) {
-      $("global-err").textContent = "読み込み失敗: " + e.message;
+      $("global-err").textContent = "読み込み失敗: " + (e && e.message ? e.message : String(e));
       $("global-err").hidden = false;
     }
   }
 
-  let deliverPoller = null;
-  function pollDeliver() {
-    if (deliverPoller) return;
-    deliverPoller = setInterval(async () => {
-      try {
-        const r = await api("/api/deliver/status");
-        state.deliver = r.deliver;
-        state.autoDeliver = r.autoDeliver || state.autoDeliver;
-        renderDeliver();
-        if (!state.deliver?.running) {
-          clearInterval(deliverPoller);
-          deliverPoller = null;
-          loadBoard();
-        }
-      } catch {
-        clearInterval(deliverPoller);
-        deliverPoller = null;
-      }
-    }, 1500);
-  }
-
   async function loadComments(num) {
     try {
-      const r = await api(`/api/issues/${num}/comments`);
-      state.comments[num] = r.comments || [];
+      const list = await GH.listComments(state.repo, num);
+      state.comments[num] = (list || []).map((c) => ({
+        id: c.id,
+        author: (c.user && c.user.login) || "",
+        body: c.body || "",
+        createdAt: c.created_at,
+      }));
       renderList();
     } catch (e) {
-      showToast("コメント取得失敗: " + e.message);
+      showToast("コメント取得失敗: " + (e && e.message ? e.message : String(e)));
     }
   }
 
+  // ---- 変更系 ----
   async function changeStatus(num, nextStatus, comment = "") {
     state.busy.add(num);
     renderList();
     try {
-      await api(`/api/issues/${num}/status`, {
-        method: "POST",
-        body: { status: nextStatus, comment },
-      });
+      await GH.setIssueStatus(state.repo, num, nextStatus, comment);
       state.rejectOpen.delete(num);
       showToast(`#${num} → ${STATUS_LABEL[nextStatus]}`);
       await loadBoard();
     } catch (e) {
-      showToast("変更失敗: " + e.message);
+      showToast("変更失敗: " + (e && e.message ? e.message : String(e)));
     } finally {
       state.busy.delete(num);
       renderList();
     }
+  }
+
+  async function updateLabels(issue, areas, prio) {
+    try {
+      await GH.setIssueLabels(state.repo, issue.number, { areas, prio, validAreas: state.areas });
+      await loadBoard();
+    } catch (e) {
+      showToast("ラベル更新失敗: " + (e && e.message ? e.message : String(e)));
+    }
+  }
+
+  async function toggleArea(issue, area) {
+    const set = new Set(issue.areas);
+    if (set.has(area)) set.delete(area); else set.add(area);
+    await updateLabels(issue, [...set], issue.prio);
   }
 
   async function deleteIssue(issue) {
@@ -781,55 +1161,28 @@ article.card.flash {
     state.busy.add(num);
     renderList();
     try {
-      await api(`/api/issues/${num}`, { method: "DELETE" });
+      await GH.deleteIssue(state.repo, num);
       state.expanded.delete(num);
       delete state.comments[num];
       showToast(`#${num} を削除しました`);
       await loadBoard();
     } catch (e) {
-      showToast("削除失敗: " + e.message);
+      const reason = e && e.message ? e.message : String(e);
+      showToast(`削除失敗: ${reason}`);
+      // 権限不足などで失敗したら「閉じる（not planned）」を代わりに提案する
+      const alt = window.confirm(`#${num} の削除に失敗しました。\n理由: ${reason}\n\n代わりに「閉じる（not planned）」を実行しますか？`);
+      if (alt) {
+        try {
+          await GH.closeNotPlanned(state.repo, num);
+          showToast(`#${num} を not planned として閉じました`);
+          await loadBoard();
+        } catch (e2) {
+          showToast("閉じる処理も失敗: " + (e2 && e2.message ? e2.message : String(e2)));
+        }
+      }
     } finally {
       state.busy.delete(num);
       renderList();
-    }
-  }
-
-  async function startThread(issue, mode) {
-    const num = issue.number;
-    state.busy.add(num);
-    renderList();
-    try {
-      showToast(mode === "worktree" ? `#${num} の worktree スレッドを起動中...` : `#${num} の相談スレッドを起動中...`);
-      const r = await api(`/api/issues/${num}/start`, {
-        method: "POST",
-        body: { mode },
-      });
-      const link = r.thread?.link || "";
-      showToast(
-        mode === "worktree" ? `#${num} を着手しました` : `#${num} の相談スレッドを作成しました`,
-        link,
-        "T3スレッドを開く"
-      );
-      await loadBoard();
-    } catch (e) {
-      showToast("起動失敗: " + e.message);
-    } finally {
-      state.busy.delete(num);
-      renderList();
-    }
-  }
-
-  async function toggleArea(issue, area) {
-    const set = new Set(issue.areas);
-    if (set.has(area)) set.delete(area); else set.add(area);
-    try {
-      await api(`/api/issues/${issue.number}/labels`, {
-        method: "POST",
-        body: { areas: [...set], prio: issue.prio },
-      });
-      await loadBoard();
-    } catch (e) {
-      showToast("ラベル更新失敗: " + e.message);
     }
   }
 
@@ -844,6 +1197,68 @@ article.card.flash {
       }
       return true;
     });
+  }
+
+  // ---- 描画 ----
+  function renderHeader() {
+    $("app-title").textContent = state.repo || "issue board";
+    document.title = state.repo ? `${state.repo} | issue board` : "issue board";
+    const sel = $("repo-switch");
+    sel.innerHTML = "";
+    for (const r of state.repos) {
+      const o = el("option", "", r);
+      o.value = r;
+      sel.append(o);
+    }
+    sel.value = state.repo;
+    sel.hidden = state.repos.length <= 1;
+    $("sync-time").textContent = state.loadedAt
+      ? new Date(state.loadedAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + " 更新"
+      : "";
+  }
+
+  function renderAreaFilters() {
+    const box = $("area-filters");
+    box.innerHTML = "";
+    const allChip = el("button", "chip" + (state.areaFilter ? "" : " active"), "all");
+    allChip.type = "button";
+    allChip.onclick = () => { state.areaFilter = ""; render(); };
+    box.append(allChip);
+    for (const a of state.areas) {
+      const c = el("button", "chip" + (state.areaFilter === a ? " active" : ""), a);
+      c.type = "button";
+      c.onclick = () => { state.areaFilter = state.areaFilter === a ? "" : a; render(); };
+      box.append(c);
+    }
+  }
+
+  function renderQuickAreas() {
+    const box = $("q-areas");
+    box.innerHTML = "";
+    for (const a of state.areas) {
+      const c = el("button", "chip" + (state.qAreas.has(a) ? " active" : ""), a);
+      c.type = "button";
+      c.onclick = () => {
+        if (state.qAreas.has(a)) { state.qAreas.delete(a); c.classList.remove("active"); }
+        else { state.qAreas.add(a); c.classList.add("active"); }
+      };
+      box.append(c);
+    }
+  }
+
+  function renderMilestoneOptions() {
+    const sel = $("q-milestone");
+    const keep = sel.value;
+    sel.innerHTML = "";
+    const none = el("option", "", "マイルストーンなし");
+    none.value = "";
+    sel.append(none);
+    for (const m of state.milestones) {
+      const o = el("option", "", m.title);
+      o.value = String(m.number);
+      sel.append(o);
+    }
+    sel.value = keep;
   }
 
   function renderTabs() {
@@ -865,7 +1280,7 @@ article.card.flash {
       }
       btn.onclick = () => {
         state.tab = key;
-        localStorage.setItem("hako-board:tab", key);
+        store.set(K.tab, key);
         render();
       };
       nav.append(btn);
@@ -875,7 +1290,7 @@ article.card.flash {
   function renderAlerts() {
     const bar = $("alert-bar");
     const itemsBox = $("alert-items");
-    const alerts = state.alerts || [];
+    const alerts = GH.buildBoardAlerts(state.issues);
     if (alerts.length === 0) {
       bar.hidden = true;
       return;
@@ -899,71 +1314,14 @@ article.card.flash {
       jumpBtn.type = "button";
       jumpBtn.onclick = () => jumpToIssue(a.issueNumber, a.issueStatus);
       row.append(jumpBtn);
+      row.append(el("span", "muted", a.detail || ""));
       const dur = formatDuration(a.elapsedMs);
       if (dur) {
         const elap = el("span", "elapsed", `経過 ${dur}`);
-        if (a.since) elap.title = `最終更新: ${formatLocalTime(a.since)}`;
+        if (a.since) elap.title = `基準時刻: ${formatLocalTime(a.since)}`;
         row.append(elap);
       }
-      if (a.threadLink) {
-        const link = el("a", "t3-jump", "T3で開く");
-        link.href = a.threadLink;
-        link.target = "_blank";
-        link.rel = "noopener";
-        row.append(link);
-      }
       itemsBox.append(row);
-    }
-  }
-
-  function renderDeliver() {
-    const bar = $("deliver-bar");
-    const rs = state.releaseStatus;
-    const hasOutdatedBuild = !!(rs && ((rs.winSha && !rs.winUpToDate) || (rs.androidTag && !rs.androidUpToDate)));
-    const show = state.tab === "merged" || state.deliver?.running || (state.autoDeliver?.pendingCount > 0) || hasOutdatedBuild || (state.deliver?.log && state.tab === "review");
-    bar.hidden = !show;
-    if (!show) return;
-    if (rs && rs.masterSha) {
-      const winTxt = !rs.winSha ? "Win: 未配布" : (rs.winUpToDate ? `Win: 最新(${rs.winSha})` : `Win: 更新あり(${rs.winSha}→${rs.masterSha})`);
-      const andTxt = !rs.androidTag ? "Android: 未配布" : (rs.androidUpToDate ? `Android: 最新(${rs.androidTag})` : `Android: 更新あり(${rs.androidTag}→${rs.masterSha})`);
-      $("deliver-freshness").textContent = `${winTxt} · ${andTxt}`;
-    } else {
-      $("deliver-freshness").textContent = "";
-    }
-    for (const id of ["btn-deliver-all", "btn-deliver-win", "btn-deliver-android"]) {
-      $(id).disabled = !!state.deliver?.running;
-    }
-    const ad = state.autoDeliver;
-    const fmtTime = (iso) => new Date(iso).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" });
-    let autoTxt = "自動配布: 状態不明";
-    if (ad) {
-      if (!ad.enabled) autoTxt = "自動配布: 停止中";
-      else if (ad.error) autoTxt = `自動配布: 確認エラー (${ad.error.slice(0, 80)})`;
-      else if (ad.reason === "running" || (state.deliver?.running && state.deliver?.trigger === "auto")) autoTxt = "自動配布: 実行中";
-      else if (ad.reason === "waiting_quiet" && ad.nextRunAt) autoTxt = `自動配布: ${fmtTime(ad.nextRunAt)} に開始予定（配布待ち ${ad.pendingCount} 件・最後のマージから ${ad.quietMinutes} 分後）`;
-      else if (ad.reason === "already_attempted") autoTxt = `自動配布: この master は配布済み/試行済み（配布待ち ${ad.pendingCount} 件。失敗時は手動で再実行）`;
-      else if (ad.reason === "no_pending") autoTxt = "自動配布: 待機中（配布待ちなし）";
-      else autoTxt = `自動配布: 待機中 (${ad.reason || "-"})`;
-    }
-    const su = state.selfUpdate;
-    const SU_TXT = {
-      root_dirty: "本体チェックアウトに未コミット変更があるため master へ追従できません",
-      root_not_master: "本体チェックアウトが master 以外のため追従を止めています",
-      root_diverged: "本体 master が origin と分岐しているため追従できません",
-      restart_needed: "ボード更新あり（再起動が必要: register-logon-task.ps1）",
-      restart_after_delivery: "ボード更新あり（配布終了後に自動再起動）",
-    };
-    if (su?.error) autoTxt += ` · 本体追従エラー: ${su.error.slice(0, 80)}`;
-    else if (su?.reason && SU_TXT[su.reason]) autoTxt += ` · ${SU_TXT[su.reason]}`;
-    $("auto-deliver-status").textContent = autoTxt;
-    $("btn-auto-deliver-toggle").textContent = ad?.enabled ? "自動配布を止める" : "自動配布を再開";
-    const logEl = $("deliver-log");
-    if (state.deliver?.log) {
-      logEl.hidden = false;
-      logEl.textContent = state.deliver.log;
-      logEl.scrollTop = logEl.scrollHeight;
-    } else {
-      logEl.hidden = true;
     }
   }
 
@@ -972,7 +1330,7 @@ article.card.flash {
     box.innerHTML = "";
     let items = filteredIssues(state.tab);
     if (items.length === 0) {
-      box.append(el("div", "notice", "この列に Issue はありません。"));
+      box.append(el("div", "notice", configured() ? "この列に Issue はありません。" : "設定からトークンとリポジトリを登録してください。"));
       return;
     }
     if (state.tab === "doing") {
@@ -1014,7 +1372,7 @@ article.card.flash {
           const dur = formatDuration(a.elapsedMs);
           if (dur) {
             const elap = el("span", "elapsed", `経過 ${dur}`);
-            if (a.since) elap.title = `最終更新: ${formatLocalTime(a.since)}`;
+            if (a.since) elap.title = `基準時刻: ${formatLocalTime(a.since)}`;
             row.append(elap);
           }
           alBox.append(row);
@@ -1036,7 +1394,6 @@ article.card.flash {
             prLink.href = pr.url;
             prLink.target = "_blank";
             prLink.rel = "noopener";
-            prLink.style.textDecoration = "none";
             if (pr.mergedAt) {
               prLink.style.borderColor = "var(--purple)";
               prLink.style.color = "var(--purple)";
@@ -1054,54 +1411,27 @@ article.card.flash {
       if (i.status === "merged" || i.status === "review") {
         const vbox = el("div", "verify-box" + (i.verifySteps ? "" : " missing"));
         vbox.append(el("div", "verify-title", i.verifySteps ? "確認手順" : "確認手順が書かれていません"));
-        vbox.append(el("p", "body-text", i.verifySteps || "作業スレッドに確認方法を聞くか、差し戻してください。"));
+        vbox.append(el("p", "body-text", i.verifySteps || "本文に確認手順がありません。差し戻しするか、コメントで確認方法を確認してください。"));
         card.append(vbox);
-      }
-
-      // Linked T3 threads
-      if (i.threads && i.threads.length > 0) {
-        const thBox = el("div", "threads");
-        for (const t of i.threads.slice(0, 2)) {
-          const row = el("div", "thread-row");
-          const [stLabel, stCls] = THREAD_STATE[t.status] || [t.status || "不明", "t-other"];
-          row.append(el("span", `t-state ${stCls}`, stLabel));
-          const a = el("a", "", t.title);
-          a.href = t.link;
-          a.target = "_blank";
-          a.rel = "noopener";
-          row.append(a);
-          if (t.model) row.append(el("span", "muted", t.model));
-          const tAgo = formatAgo(t.updatedAt || t.createdAt);
-          if (tAgo) {
-            const te = el("span", "elapsed", tAgo);
-            te.title = `スレッド最終更新: ${formatLocalTime(t.updatedAt || t.createdAt)}`;
-            row.append(te);
-          }
-          thBox.append(row);
-        }
-        card.append(thBox);
       }
 
       // Actions row
       const actions = el("div", "card-actions");
 
       if (i.status === "memo") {
-        const bDiscuss = el("button", "primary small", "相談する (T3)");
-        bDiscuss.disabled = isBusy;
-        bDiscuss.onclick = () => startThread(i, "discuss");
         const bReady = el("button", "small", "着手OKへ");
         bReady.disabled = isBusy;
         bReady.onclick = () => changeStatus(i.number, "ready");
-        actions.append(bDiscuss, bReady);
+        actions.append(bReady);
       } else if (i.status === "ready") {
-        const bStart = el("button", "primary small", "着手 (worktree + T3)");
-        bStart.disabled = isBusy;
-        bStart.onclick = () => startThread(i, "worktree");
-        actions.append(bStart);
+        const bDoing = el("button", "primary small", "作業中へ");
+        bDoing.disabled = isBusy;
+        bDoing.onclick = () => changeStatus(i.number, "doing");
+        actions.append(bDoing);
       } else if (i.status === "review") {
         const bOk = el("button", "ok small", "確認OK (完了)");
         bOk.disabled = isBusy;
-        bOk.onclick = () => changeStatus(i.number, "closed", "実機確認OK（hako board から）");
+        bOk.onclick = () => changeStatus(i.number, "closed", "実機確認OK（ボードから）");
         const bNg = el("button", "ng small", "差し戻し");
         bNg.disabled = isBusy;
         bNg.onclick = () => {
@@ -1111,11 +1441,9 @@ article.card.flash {
         };
         actions.append(bOk, bNg);
       } else if (i.status === "merged") {
-        // 配布を待たずにユーザー判断で確認待ちへ進められる（ボード・ツールの変更など）
-        const workflowOnly = i.areas.length > 0 && i.areas.every((a) => a === "workflow" || a === "hub");
-        const bReview = el("button", "small", workflowOnly ? "反映済み → 確認待ちへ" : "確認待ちへ（手動）");
+        const bReview = el("button", "small", "確認待ちへ（手動）");
         bReview.disabled = isBusy;
-        bReview.onclick = () => changeStatus(i.number, "review", "ユーザー判断で確認待ちへ移動（hako board から）");
+        bReview.onclick = () => changeStatus(i.number, "review", "ユーザー判断で確認待ちへ移動（ボードから）");
         actions.append(bReview);
       }
 
@@ -1169,13 +1497,30 @@ article.card.flash {
         dbox.append(el("p", "body-text", i.body || "（本文なし）"));
 
         // Area toggles
-        const areaRow = el("div", "chip-group");
-        for (const a of AREAS) {
-          const ch = el("button", "chip" + (i.areas.includes(a) ? " active" : ""), a);
-          ch.onclick = () => toggleArea(i, a);
-          areaRow.append(ch);
+        if (state.areas.length > 0) {
+          const areaRow = el("div", "chip-group");
+          for (const a of state.areas) {
+            const ch = el("button", "chip" + (i.areas.includes(a) ? " active" : ""), a);
+            ch.type = "button";
+            ch.onclick = () => toggleArea(i, a);
+            areaRow.append(ch);
+          }
+          dbox.append(areaRow);
         }
-        dbox.append(areaRow);
+
+        // Prio changer
+        const prioRow = el("div", "card-actions");
+        prioRow.append(el("span", "muted", "優先度:"));
+        const psel = el("select", "status-select");
+        for (const [v, lbl] of [["", "なし"], ["high", "高"], ["mid", "中"], ["low", "低"]]) {
+          const o = el("option", "", lbl);
+          o.value = v;
+          if ((i.prio || "") === v) o.selected = true;
+          psel.append(o);
+        }
+        psel.onchange = () => updateLabels(i, i.areas, psel.value);
+        prioRow.append(psel);
+        dbox.append(prioRow);
 
         // Comments
         const cs = state.comments[i.number];
@@ -1199,12 +1544,12 @@ article.card.flash {
           if (!text) return;
           cbtn.disabled = true;
           try {
-            await api(`/api/issues/${i.number}/comments`, { method: "POST", body: { body: text } });
+            await GH.addComment(state.repo, i.number, text);
             cta.value = "";
             await loadComments(i.number);
             showToast(`#${i.number} にコメントしました`);
           } catch (e) {
-            showToast("投稿失敗: " + e.message);
+            showToast("投稿失敗: " + (e && e.message ? e.message : String(e)));
           } finally {
             cbtn.disabled = false;
           }
@@ -1227,44 +1572,71 @@ article.card.flash {
   }
 
   function render() {
+    state.nowMs = Date.now();
+    $("settings").hidden = !state.settingsOpen;
+    $("board").hidden = !configured();
+    $("btn-cancel-settings").hidden = !configured();
+    renderHeader();
+    renderAreaFilters();
+    renderQuickAreas();
+    renderMilestoneOptions();
     renderTabs();
     renderAlerts();
-    renderDeliver();
     renderList();
   }
 
-  // Init static controls
-  const areaFilters = $("area-filters");
-  const allChip = el("button", "chip active", "all");
-  allChip.onclick = () => {
-    state.areaFilter = "";
-    [...areaFilters.children].forEach((c) => c.classList.remove("active"));
-    allChip.classList.add("active");
+  // ---- 設定 ----
+  function openSettings() {
+    $("set-token").value = state.token;
+    $("set-repos").value = state.repos.join("\n");
+    $("settings-err").hidden = true;
+    state.settingsOpen = true;
     render();
+  }
+
+  function saveSettings() {
+    const errEl = $("settings-err");
+    const token = $("set-token").value.trim();
+    const repos = parseRepos($("set-repos").value);
+    if (!token) {
+      errEl.textContent = "アクセストークンを入力してください。";
+      errEl.hidden = false;
+      return;
+    }
+    if (repos.length === 0) {
+      errEl.textContent = "リポジトリを 1 行に 1 つずつ owner/name 形式で入力してください。";
+      errEl.hidden = false;
+      return;
+    }
+    state.token = token;
+    state.repos = repos;
+    if (!repos.includes(state.repo)) state.repo = repos[0];
+    store.set(K.token, token);
+    store.set(K.repos, repos.join("\n"));
+    store.set(K.repo, state.repo);
+    state.areaFilter = "";
+    state.expanded.clear();
+    state.comments = {};
+    state.rejectOpen.clear();
+    state.settingsOpen = false;
+    render();
+    loadBoard();
+  }
+
+  $("btn-settings").onclick = openSettings;
+  $("btn-save-settings").onclick = saveSettings;
+  $("btn-cancel-settings").onclick = () => { state.settingsOpen = false; render(); };
+  $("repo-switch").onchange = (e) => {
+    state.repo = e.target.value;
+    store.set(K.repo, state.repo);
+    state.areaFilter = "";
+    state.expanded.clear();
+    state.comments = {};
+    state.rejectOpen.clear();
+    loadBoard();
   };
-  areaFilters.append(allChip);
-  for (const a of AREAS) {
-    const c = el("button", "chip", a);
-    c.onclick = () => {
-      state.areaFilter = state.areaFilter === a ? "" : a;
-      [...areaFilters.children].forEach((x) => x.classList.remove("active"));
-      (state.areaFilter ? c : allChip).classList.add("active");
-      render();
-    };
-    areaFilters.append(c);
-  }
 
-  const qAreasBox = $("q-areas");
-  for (const a of AREAS) {
-    const c = el("button", "chip", a);
-    c.type = "button";
-    c.onclick = () => {
-      if (state.qAreas.has(a)) { state.qAreas.delete(a); c.classList.remove("active"); }
-      else { state.qAreas.add(a); c.classList.add("active"); }
-    };
-    qAreasBox.append(c);
-  }
-
+  // ---- クイック起票 ----
   $("q-more-btn").onclick = () => { $("q-more").hidden = !$("q-more").hidden; };
   async function submitQuick() {
     const title = $("q-title").value.trim();
@@ -1272,24 +1644,23 @@ article.card.flash {
     $("q-err").hidden = true;
     $("q-submit").disabled = true;
     try {
-      const r = await api("/api/issues", {
-        method: "POST",
-        body: {
-          title,
-          body: $("q-body").value.trim(),
-          status: $("q-status").value,
-          prio: $("q-prio").value,
-          areas: [...state.qAreas],
-        },
+      const r = await GH.createIssue(state.repo, {
+        title,
+        body: $("q-body").value.trim(),
+        status: $("q-status").value,
+        prio: $("q-prio").value,
+        areas: [...state.qAreas],
+        validAreas: state.areas,
+        milestone: Number($("q-milestone").value) || null,
       });
       $("q-title").value = "";
       $("q-body").value = "";
       state.qAreas.clear();
-      [...qAreasBox.children].forEach((x) => x.classList.remove("active"));
-      showToast(`#${r.number} を作成しました`);
+      renderQuickAreas();
+      showToast(`#${r.number} を作成しました`, r.html_url, "開く");
       await loadBoard();
     } catch (e) {
-      $("q-err").textContent = "起票失敗: " + e.message;
+      $("q-err").textContent = "起票失敗: " + (e && e.message ? e.message : String(e));
       $("q-err").hidden = false;
     } finally {
       $("q-submit").disabled = false;
@@ -1300,6 +1671,7 @@ article.card.flash {
     if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) submitQuick();
   });
 
+  // ---- 検索 ----
   let searchComposing = false;
   $("search").addEventListener("compositionstart", () => { searchComposing = true; });
   $("search").addEventListener("compositionend", (e) => {
@@ -1312,33 +1684,17 @@ article.card.flash {
     state.search = e.target.value;
     render();
   });
+
   $("btn-reload").onclick = loadBoard;
 
-  async function triggerDeliver(target) {
-    try {
-      const r = await api("/api/deliver", { method: "POST", body: { target } });
-      state.deliver = r.deliver;
-      renderDeliver();
-      pollDeliver();
-      showToast(`${target} 配布を開始しました`);
-    } catch (e) {
-      showToast("配布開始失敗: " + e.message);
-    }
+  // ---- init ----
+  if (!configured()) {
+    state.settingsOpen = true;
+  } else {
+    GH.configure({ token: state.token });
   }
-  $("btn-deliver-all").onclick = () => triggerDeliver("all");
-  $("btn-deliver-win").onclick = () => triggerDeliver("win");
-  $("btn-auto-deliver-toggle").onclick = async () => {
-    try {
-      const r = await api("/api/auto-deliver", { method: "POST", body: { enabled: !state.autoDeliver?.enabled } });
-      state.autoDeliver = r.autoDeliver;
-      renderDeliver();
-    } catch (e) {
-      showToast("自動配布の切り替え失敗: " + e.message);
-    }
-  };
-  $("btn-deliver-android").onclick = () => triggerDeliver("android");
-
-  loadBoard();
+  render();
+  if (configured()) loadBoard();
 })();
 </script>
 </body>
