@@ -584,6 +584,9 @@ window.GH = (() => {
       res = await fetch(url, {
         method,
         headers,
+        // GitHub の応答は max-age=60 付きで、そのままだと書き込み直後も最大 1 分古い一覧が返る。
+        // no-cache なら毎回 ETag で確かめ直す（304 はレート制限に数えられない）。
+        cache: method === "GET" ? "no-cache" : undefined,
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
     } catch (e) {
@@ -1073,7 +1076,8 @@ window.GH = (() => {
   }
 
   // ---- データ読み込み ----
-  async function loadBoard() {
+  // fresh: 直前に作った Issue の応答。一覧への反映が遅れても、その場で編集できるよう差し込む。
+  async function loadBoard(fresh = []) {
     $("global-err").hidden = true;
     if (!configured()) { render(); return; }
     GH.configure({ token: state.token });
@@ -1091,6 +1095,11 @@ window.GH = (() => {
       const views = (rawIssues || [])
         .filter((i) => !i.pull_request)
         .map((i) => GH.buildIssueView(i, pullsByIssue.get(i.number) || []));
+      for (const raw of fresh) {
+        if (raw && raw.number && !views.some((v) => v.number === raw.number)) {
+          views.unshift(GH.buildIssueView(raw, []));
+        }
+      }
       // doing になった時刻を timeline から取る（取れなければ updated_at にフォールバック）
       const doingViews = views.filter((v) => v.status === "doing").slice(0, GH.MAX_DOING_TIMELINE || 50);
       await Promise.all(doingViews.map(async (v) => {
@@ -1658,7 +1667,7 @@ window.GH = (() => {
       state.qAreas.clear();
       renderQuickAreas();
       showToast(`#${r.number} を作成しました`, r.html_url, "開く");
-      await loadBoard();
+      await loadBoard([r]);
     } catch (e) {
       $("q-err").textContent = "起票失敗: " + (e && e.message ? e.message : String(e));
       $("q-err").hidden = false;
