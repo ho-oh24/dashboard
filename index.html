@@ -90,7 +90,64 @@ select {
   cursor: pointer;
   max-width: 100%;
 }
-#repo-switch { max-width: 44vw; font-family: var(--mono); font-size: 12px; }
+
+/* Sidebar (repository switch) */
+.layout { display: flex; gap: 20px; max-width: 1020px; margin: 0 auto; align-items: flex-start; }
+.layout > main { flex: 1 1 auto; min-width: 0; margin: 0; }
+aside.sidebar {
+  flex: none;
+  width: 210px;
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sidebar-head { font-size: 12px; font-weight: 700; color: var(--muted); padding: 2px 8px; letter-spacing: 0.04em; }
+#repo-switch { display: flex; flex-direction: column; gap: 2px; }
+#repo-switch button {
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  padding: 7px 9px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#repo-switch button:hover { color: var(--fg); background: var(--surface); }
+#repo-switch button[aria-current="true"] {
+  color: var(--accent);
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+#btn-sidebar { display: none; }
+.sidebar-backdrop { display: none; }
+@media (max-width: 899px) {
+  .layout { display: block; }
+  #btn-sidebar:not([hidden]) { display: inline-block; }
+  aside.sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(260px, 80vw);
+    max-height: none;
+    z-index: 60;
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+    padding: calc(14px + env(safe-area-inset-top, 0px)) 10px calc(14px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+    transform: translateX(-105%);
+    transition: transform 0.18s ease;
+  }
+  aside.sidebar.open { transform: none; box-shadow: 0 0 32px rgba(0,0,0,0.5); }
+  .sidebar-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,0.45); }
+}
 input[type="text"], input[type="search"], input[type="password"], textarea {
   width: 100%;
   padding: 8px 10px;
@@ -440,10 +497,16 @@ article.card.flash {
 </style>
 </head>
 <body>
+<div class="layout">
+<aside class="sidebar" id="sidebar" hidden aria-label="リポジトリ切り替え">
+  <div class="sidebar-head">リポジトリ</div>
+  <nav id="repo-switch"></nav>
+</aside>
+<div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
 <main>
   <header>
+    <button class="small" id="btn-sidebar" hidden title="リポジトリ切り替え" aria-controls="sidebar">☰</button>
     <h1 id="app-title">issue board</h1>
-    <select id="repo-switch" hidden title="リポジトリ切り替え"></select>
     <span class="spacer"></span>
     <span class="muted" id="sync-time"></span>
     <button class="small" id="btn-reload">更新</button>
@@ -517,6 +580,7 @@ article.card.flash {
     <section id="list" class="list"></section>
   </div>
 </main>
+</div>
 
 <div class="toast" id="toast" hidden></div>
 
@@ -1212,15 +1276,20 @@ window.GH = (() => {
   function renderHeader() {
     $("app-title").textContent = state.repo || "issue board";
     document.title = state.repo ? `${state.repo} | issue board` : "issue board";
-    const sel = $("repo-switch");
-    sel.innerHTML = "";
+    const nav = $("repo-switch");
+    nav.innerHTML = "";
     for (const r of state.repos) {
-      const o = el("option", "", r);
-      o.value = r;
-      sel.append(o);
+      const b = el("button", "", r);
+      b.type = "button";
+      b.title = r;
+      b.setAttribute("aria-current", r === state.repo ? "true" : "false");
+      b.onclick = () => switchRepo(r);
+      nav.append(b);
     }
-    sel.value = state.repo;
-    sel.hidden = state.repos.length <= 1;
+    const multi = state.repos.length > 1;
+    $("sidebar").hidden = !multi;
+    $("btn-sidebar").hidden = !multi;
+    if (!multi) setSidebarOpen(false);
     $("sync-time").textContent = state.loadedAt
       ? new Date(state.loadedAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + " 更新"
       : "";
@@ -1635,15 +1704,25 @@ window.GH = (() => {
   $("btn-settings").onclick = openSettings;
   $("btn-save-settings").onclick = saveSettings;
   $("btn-cancel-settings").onclick = () => { state.settingsOpen = false; render(); };
-  $("repo-switch").onchange = (e) => {
-    state.repo = e.target.value;
+  // ---- サイドバー（リポジトリ切り替え）----
+  function setSidebarOpen(open) {
+    $("sidebar").classList.toggle("open", open);
+    $("sidebar-backdrop").hidden = !open;
+  }
+  function switchRepo(repo) {
+    setSidebarOpen(false);
+    if (repo === state.repo) return;
+    state.repo = repo;
     store.set(K.repo, state.repo);
     state.areaFilter = "";
     state.expanded.clear();
     state.comments = {};
     state.rejectOpen.clear();
+    for (const b of $("repo-switch").children) b.setAttribute("aria-current", b.title === repo ? "true" : "false");
     loadBoard();
-  };
+  }
+  $("btn-sidebar").onclick = () => setSidebarOpen(!$("sidebar").classList.contains("open"));
+  $("sidebar-backdrop").onclick = () => setSidebarOpen(false);
 
   // ---- クイック起票 ----
   $("q-more-btn").onclick = () => { $("q-more").hidden = !$("q-more").hidden; };

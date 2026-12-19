@@ -165,10 +165,11 @@ await test('クイック起票が POST /issues（status:memo のラベル付き�
   assert.deepEqual(post.body.labels, ['status:memo']);
 });
 
-await test('ヘッダーのセレクトでリポジトリを切り替えると記憶されて再読み込みされる', async () => {
-  const sel = $('repo-switch');
-  sel.value = 'octo/other';
-  sel.onchange({ target: { value: 'octo/other' } });
+await test('サイドバーでリポジトリを切り替えると記憶されて再読み込みされる', async () => {
+  assert.equal($('sidebar').hidden, false);
+  const items = $('repo-switch').children;
+  assert.equal(items[0]._attrs['aria-current'], 'true');
+  items[1].onclick();
   await until(() => $('app-title').textContent === 'octo/other');
   assert.equal(ls.getItem('issueboard:repo'), 'octo/other');
   assert.ok(calls.some((c) => c.url.includes('/repos/octo/other/issues?')));
