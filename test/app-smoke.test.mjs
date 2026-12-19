@@ -46,7 +46,9 @@ const data = {
   'octo/other': { issues: [], pulls: [], milestones: [], labels: [{ name: 'area:ios' }] },
 };
 
+let pendingFetchGate = null;
 const { fetch, calls } = makeFetch(async (call) => {
+  if (pendingFetchGate) await pendingFetchGate;
   const u = call.url;
   if (u === 'https://api.github.com/graphql') return { body: { data: { deleteIssue: { clientMutationId: null } } } };
   const repoM = u.match(/\/repos\/([^/]+\/[^/]+)/);
@@ -165,12 +167,30 @@ await test('クイック起票が POST /issues（status:memo のラベル付き�
   assert.deepEqual(post.body.labels, ['status:memo']);
 });
 
-await test('サイドバーでリポジトリを切り替えると記憶されて再読み込みされる', async () => {
+await test('更新ボタンをイベント引数付きでクリックしてもエラーにならず再読み込みされる', async () => {
+  const before = calls.length;
+  await $('btn-reload').onclick({ type: 'click' });
+  await until(() => calls.length > before && !$('board').classList.contains('loading'));
+  assert.equal($('global-err').hidden, true);
+  assert.equal($('global-err').textContent, '');
+});
+
+await test('サイドバーでリポジトリを切り替えるとロード中表示（グレーダウン）が出て、完了後に解除される', async () => {
   assert.equal($('sidebar').hidden, false);
   const items = $('repo-switch').children;
   assert.equal(items[0]._attrs['aria-current'], 'true');
+  let releaseFetch;
+  pendingFetchGate = new Promise((r) => { releaseFetch = r; });
   items[1].onclick();
-  await until(() => $('app-title').textContent === 'octo/other');
+  assert.equal($('app-title').textContent, 'octo/other');
+  assert.equal($('board').classList.contains('loading'), true);
+  assert.equal($('board').getAttribute('aria-busy'), 'true');
+  assert.equal($('sync-time').textContent, '読込中...');
+  pendingFetchGate = null;
+  releaseFetch();
+  await until(() => !$('board').classList.contains('loading'));
+  assert.equal($('board').getAttribute('aria-busy'), 'false');
+  assert.ok($('sync-time').textContent.endsWith('更新'));
   assert.equal(ls.getItem('issueboard:repo'), 'octo/other');
   assert.ok(calls.some((c) => c.url.includes('/repos/octo/other/issues?')));
   assert.ok(calls.some((c) => c.url.includes('/repos/octo/other/labels?')));

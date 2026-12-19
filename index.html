@@ -157,7 +157,8 @@ input[type="text"], input[type="search"], input[type="password"], textarea {
 }
 textarea { resize: vertical; min-height: 68px; }
 
-#board { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+#board { display: flex; flex-direction: column; gap: 12px; min-width: 0; transition: opacity 0.12s ease; }
+#board.loading { opacity: 0.45; pointer-events: none; }
 
 /* Settings panel */
 .panel {
@@ -1048,6 +1049,7 @@ window.GH = (() => {
     comments: {},
     busy: new Set(),
     settingsOpen: false,
+    loading: false,
     nowMs: Date.now(),
     loadedAt: null,
   };
@@ -1142,18 +1144,33 @@ window.GH = (() => {
   }
 
   // ---- データ読み込み ----
+  let loadSeq = 0;
   // fresh: 直前に作った Issue の応答。一覧への反映が遅れても、その場で編集できるよう差し込む。
   async function loadBoard(fresh = []) {
+    const freshList = Array.isArray(fresh) ? fresh : [];
+    const seq = ++loadSeq;
     $("global-err").hidden = true;
-    if (!configured()) { render(); return; }
+    if (!configured()) {
+      state.loading = false;
+      $("board").classList.remove("loading");
+      $("board").setAttribute("aria-busy", "false");
+      render();
+      return;
+    }
+    state.loading = true;
+    $("board").classList.add("loading");
+    $("board").setAttribute("aria-busy", "true");
+    renderHeader();
     GH.configure({ token: state.token });
+    const repo = state.repo;
     try {
       const [rawIssues, rawPulls, milestones, labels] = await Promise.all([
-        GH.listIssues(state.repo),
-        GH.listPulls(state.repo).catch(() => []),
-        GH.listMilestones(state.repo).catch(() => []),
-        GH.listLabels(state.repo).catch(() => []),
+        GH.listIssues(repo),
+        GH.listPulls(repo).catch(() => []),
+        GH.listMilestones(repo).catch(() => []),
+        GH.listLabels(repo).catch(() => []),
       ]);
+      if (seq !== loadSeq) return;
       state.areas = GH.extractAreas(labels || []).sort();
       if (state.areaFilter && !state.areas.includes(state.areaFilter)) state.areaFilter = "";
       state.milestones = (milestones || []).map((m) => ({ number: m.number, title: m.title }));
@@ -1161,7 +1178,7 @@ window.GH = (() => {
       const views = (rawIssues || [])
         .filter((i) => !i.pull_request)
         .map((i) => GH.buildIssueView(i, pullsByIssue.get(i.number) || []));
-      for (const raw of fresh) {
+      for (const raw of freshList) {
         if (raw && raw.number && !views.some((v) => v.number === raw.number)) {
           views.unshift(GH.buildIssueView(raw, []));
         }
@@ -1169,14 +1186,23 @@ window.GH = (() => {
       // doing になった時刻を timeline から取る（取れなければ updated_at にフォールバック）
       const doingViews = views.filter((v) => v.status === "doing").slice(0, GH.MAX_DOING_TIMELINE || 50);
       await Promise.all(doingViews.map(async (v) => {
-        v.doingSince = (await GH.fetchDoingSince(state.repo, v)) || v.updatedAt || null;
+        v.doingSince = (await GH.fetchDoingSince(repo, v)) || v.updatedAt || null;
       }));
+      if (seq !== loadSeq) return;
       state.nowMs = Date.now();
       for (const v of views) v.alerts = GH.evaluateAlerts(v, { nowMs: state.nowMs });
       state.issues = views;
       state.loadedAt = Date.now();
+      state.loading = false;
+      $("board").classList.remove("loading");
+      $("board").setAttribute("aria-busy", "false");
       render();
     } catch (e) {
+      if (seq !== loadSeq) return;
+      state.loading = false;
+      $("board").classList.remove("loading");
+      $("board").setAttribute("aria-busy", "false");
+      renderHeader();
       $("global-err").textContent = "読み込み失敗: " + (e && e.message ? e.message : String(e));
       $("global-err").hidden = false;
     }
@@ -1292,9 +1318,11 @@ window.GH = (() => {
     $("sidebar").hidden = !multi;
     $("btn-sidebar").hidden = !multi;
     if (!multi) setSidebarOpen(false);
-    $("sync-time").textContent = state.loadedAt
-      ? new Date(state.loadedAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + " 更新"
-      : "";
+    $("sync-time").textContent = state.loading
+      ? "読込中..."
+      : (state.loadedAt
+        ? new Date(state.loadedAt).toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit" }) + " 更新"
+        : "");
   }
 
   function renderAreaFilters() {
@@ -1655,6 +1683,7 @@ window.GH = (() => {
     state.nowMs = Date.now();
     $("settings").hidden = !state.settingsOpen;
     $("board").hidden = !configured();
+    $("board").classList.toggle("loading", state.loading);
     $("btn-cancel-settings").hidden = !configured();
     renderHeader();
     renderAreaFilters();
@@ -1786,7 +1815,7 @@ window.GH = (() => {
     render();
   });
 
-  $("btn-reload").onclick = loadBoard;
+  $("btn-reload").onclick = () => loadBoard();
 
   // ---- init ----
   if (!configured()) {
