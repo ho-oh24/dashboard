@@ -179,4 +179,15 @@ await test('サイドバーでリポジトリを切り替えると記憶され�
   assert.ok(textOf($('list').children[0]).includes('ありません'));
 });
 
+await test('PC幅では☰でサイドバーを隠せて、状態が記憶される', () => {
+  assert.equal($('btn-sidebar').hidden, false);
+  assert.equal($('sidebar').classList.contains('collapsed'), false);
+  $('btn-sidebar').onclick();
+  assert.equal($('sidebar').classList.contains('collapsed'), true);
+  assert.equal(ls.getItem('issueboard:sidebarCollapsed'), '1');
+  $('btn-sidebar').onclick();
+  assert.equal($('sidebar').classList.contains('collapsed'), false);
+  assert.equal(ls.getItem('issueboard:sidebarCollapsed'), '0');
+});
+
 await finish('app-smoke');
