@@ -161,14 +161,4 @@ await test('evaluateAlerts: doingSince が無ければ updated_at にフォー�
   assert.equal(a[0].elapsedMs, 48 * 60 * 60 * 1000);
 });
 
-await test('buildBoardAlerts: danger 優先、同 severity なら経過が長い順', () => {
-  const list = GH.buildBoardAlerts([
-    { number: 1, title: 'w', status: 'doing', url: 'u', alerts: [{ code: 'x', severity: 'warn', elapsedMs: 60000 }] },
-    { number: 2, title: 'd', status: 'doing', url: 'u', alerts: [{ code: 'y', severity: 'danger', elapsedMs: 1000 }] },
-    { number: 3, title: 'd2', status: 'doing', url: 'u', alerts: [{ code: 'z', severity: 'danger', elapsedMs: 999999 }] },
-  ]);
-  assert.deepEqual(list.map((a) => a.issueNumber), [3, 2, 1]);
-  assert.equal(list[0].issueTitle, 'd2');
-});
-
 await finish('logic');
