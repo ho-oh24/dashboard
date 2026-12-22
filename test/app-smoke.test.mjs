@@ -41,7 +41,7 @@ const data = {
       },
     ],
     milestones: [{ number: 1, title: 'v1', open_issues: 2, closed_issues: 1 }],
-    labels: [{ name: 'area:core' }, { name: 'area:win' }, { name: 'status:doing' }, { name: 'prio:high' }],
+    labels: [{ name: 'area:core' }, { name: 'area:win' }, { name: 'status:doing' }, { name: 'prio:high' }, { name: 'bug' }],
   },
   'octo/other': { issues: [], pulls: [], milestones: [], labels: [{ name: 'area:ios' }] },
 };
@@ -165,6 +165,41 @@ await test('クイック起票が POST /issues（status:memo のラベル付き�
   const post = calls.find((c) => c.method === 'POST' && /\/repos\/octo\/demo\/issues$/.test(c.url));
   assert.equal(post.body.title, 'スモーク起票');
   assert.deepEqual(post.body.labels, ['status:memo']);
+});
+
+await test('詳細を開くとタイトル・本文を書き換えて保存でき、PATCH が発行される', async () => {
+  const card = () => $('list').children.find((c) => c.id === 'issue-card-1');
+  const detail = findAll(card(), (n) => n.tagName === 'BUTTON' && textOf(n).startsWith('詳細'))[0];
+  assert.ok(detail, '詳細ボタンがある');
+  detail.onclick();
+  await until(() => findAll(card(), (n) => n.className === 'edit-title').length === 1);
+  const tIn = findAll(card(), (n) => n.className === 'edit-title')[0];
+  const bTa = findAll(card(), (n) => n.className === 'edit-body')[0];
+  const editRow = findAll(card(), (n) => (n.className || '').includes('edit-actions'))[0];
+  assert.equal(tIn.value, '最初のタスク');
+  assert.equal(bTa.value, '本文1');
+  assert.equal(editRow.hidden, true, '変更前は保存ボタンを出さない');
+  tIn.value = '直したタイトル';
+  tIn._listeners.input[0]();
+  bTa.value = '直した本文';
+  bTa._listeners.input[0]();
+  assert.equal(editRow.hidden, false);
+  editRow.children[0].onclick();
+  await until(() => calls.some((c) => c.method === 'PATCH' && c.url.endsWith('/issues/1')));
+  const patch = calls.find((c) => c.method === 'PATCH' && c.url.endsWith('/issues/1'));
+  assert.deepEqual(patch.body, { title: '直したタイトル', body: '直した本文' });
+});
+
+await test('詳細のラベルチップで status/area/prio 以外のラベルも付け外しできる', async () => {
+  await until(() => !$('board').classList.contains('loading'));
+  const card = $('list').children.find((c) => c.id === 'issue-card-1');
+  const chip = findAll(card, (n) => (n.className || '').includes('label-chip') && textOf(n) === 'bug')[0];
+  assert.ok(chip, 'bug ラベルのチップがある');
+  const before = calls.length;
+  chip.onclick();
+  await until(() => calls.slice(before).some((c) => c.method === 'PUT' && c.url.endsWith('/issues/1/labels')));
+  const put = calls.slice(before).find((c) => c.method === 'PUT' && c.url.endsWith('/issues/1/labels'));
+  assert.deepEqual(put.body, { labels: ['status:ready', 'area:core', 'prio:high', 'bug'] });
 });
 
 await test('更新ボタンをイベント引数付きでクリックしてもエラーにならず再読み込みされる', async () => {

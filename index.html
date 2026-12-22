@@ -163,6 +163,9 @@ input[type="text"], input[type="search"], input[type="password"], textarea {
   background: var(--surface);
 }
 textarea { resize: vertical; min-height: 68px; }
+.inline-box input.edit-title { font-weight: 700; color: var(--strong); background: var(--surface); }
+.inline-box textarea.edit-body { font-size: 13.5px; font-family: inherit; }
+.chip.label-chip { border-style: dashed; }
 
 #board { display: flex; flex-direction: column; gap: 12px; min-width: 0; transition: opacity 0.12s ease; }
 #board.loading { opacity: 0.45; pointer-events: none; }
@@ -697,6 +700,31 @@ window.GH = (() => {
     return { ok: true, labels: nextLabels };
   }
 
+  // ---- status/area/prio 以外のラベル1つを付け外し（他のラベルは維持） ----
+  async function toggleIssueLabel(repo, num, name, on) {
+    const label = String(name || "").trim();
+    if (!label) throw new Error("ラベル名が空です。");
+    const issue = await getIssue(repo, num);
+    if (!issue) throw new Error(`#${num} が見つかりません。`);
+    const names = labelNames(issue.labels).filter((n) => n !== label);
+    const nextLabels = on ? [...names, label] : names;
+    await ghRequest("PUT", `/repos/${repo}/issues/${num}/labels`, { labels: nextLabels });
+    return { ok: true, labels: nextLabels };
+  }
+
+  // ---- タイトル・本文の修正（渡した項目だけ PATCH） ----
+  function updateIssue(repo, num, { title, body } = {}) {
+    const payload = {};
+    if (title !== undefined) {
+      const t = String(title || "").trim();
+      if (!t) throw new Error("タイトルが空です。");
+      payload.title = t;
+    }
+    if (body !== undefined) payload.body = String(body || "");
+    if (Object.keys(payload).length === 0) throw new Error("変更がありません。");
+    return ghRequest("PATCH", `/repos/${repo}/issues/${num}`, payload);
+  }
+
   // ---- コメント ----
   function addComment(repo, num, body) {
     const text = String(body || "").trim();
@@ -906,7 +934,7 @@ window.GH = (() => {
   return {
     configure, getToken, ghRequest, ghGraphql,
     listIssues, listPulls, listMilestones, listLabels, listComments, getIssue,
-    createIssue, setIssueStatus, setIssueLabels, addComment,
+    createIssue, setIssueStatus, setIssueLabels, toggleIssueLabel, updateIssue, addComment,
     deleteIssue, closeNotPlanned, fetchDoingSince,
     labelNames, extractStatus, extractAreas, extractPrio, extractVerifySteps,
     extractIssueNumbersFromPr, summarizePr, buildPullsByIssue, buildIssueView,
@@ -969,6 +997,7 @@ window.GH = (() => {
     repos: parseRepos(store.get(K.repos, "")),
     repo: store.get(K.repo, ""),
     areas: [],
+    otherLabels: [],
     milestones: [],
     issues: [],
     tab: store.get(K.tab, "ready"),
@@ -978,6 +1007,7 @@ window.GH = (() => {
     expanded: new Set(),
     rejectOpen: new Set(),
     comments: {},
+    drafts: {},
     busy: new Set(),
     settingsOpen: false,
     loading: false,
@@ -1087,6 +1117,9 @@ window.GH = (() => {
       ]);
       if (seq !== loadSeq) return;
       state.areas = GH.extractAreas(labels || []).sort();
+      state.otherLabels = GH.labelNames(labels || [])
+        .filter((n) => !/^(status|area|prio):/.test(n))
+        .sort();
       if (state.areaFilter && !state.areas.includes(state.areaFilter)) state.areaFilter = "";
       state.milestones = (milestones || []).map((m) => ({ number: m.number, title: m.title }));
       const pullsByIssue = GH.buildPullsByIssue(rawPulls || []);
@@ -1161,6 +1194,37 @@ window.GH = (() => {
       await loadBoard();
     } catch (e) {
       showToast("ラベル更新失敗: " + (e && e.message ? e.message : String(e)));
+    }
+  }
+
+  async function toggleOtherLabel(issue, name) {
+    try {
+      await GH.toggleIssueLabel(state.repo, issue.number, name, !issue.labels.includes(name));
+      await loadBoard();
+    } catch (e) {
+      showToast("ラベル更新失敗: " + (e && e.message ? e.message : String(e)));
+    }
+  }
+
+  async function saveIssueText(issue) {
+    const d = state.drafts[issue.number];
+    if (!d) return;
+    const patch = {};
+    if (d.title.trim() !== issue.title) patch.title = d.title;
+    if (d.body !== issue.body) patch.body = d.body;
+    if (Object.keys(patch).length === 0) { delete state.drafts[issue.number]; renderList(); return; }
+    state.busy.add(issue.number);
+    renderList();
+    try {
+      await GH.updateIssue(state.repo, issue.number, patch);
+      delete state.drafts[issue.number];
+      showToast(`#${issue.number} を更新しました`);
+      await loadBoard();
+    } catch (e) {
+      showToast("更新失敗: " + (e && e.message ? e.message : String(e)));
+    } finally {
+      state.busy.delete(issue.number);
+      renderList();
     }
   }
 
@@ -1367,11 +1431,13 @@ window.GH = (() => {
 
       // Badges
       const hasPrs = i.pullRequests && i.pullRequests.length > 0;
-      if (i.areas.length || i.prio || i.milestone || hasPrs) {
+      const extraLabels = i.labels.filter((n) => !/^(status|area|prio):/.test(n));
+      if (i.areas.length || i.prio || i.milestone || hasPrs || extraLabels.length) {
         const badges = el("div", "badges");
         if (i.milestone) badges.append(el("span", "badge ms", i.milestone.title));
         if (i.prio) badges.append(el("span", `badge prio-${i.prio}`, `prio:${i.prio}`));
         for (const a of i.areas) badges.append(el("span", "badge area", a));
+        for (const n of extraLabels) badges.append(el("span", "badge", n));
         if (hasPrs) {
           for (const pr of i.pullRequests.slice(0, 2)) {
             const prState = pr.mergedAt ? "マージ済" : (pr.state === "open" ? (pr.draft ? "Draft" : "Open") : "Closed");
@@ -1479,15 +1545,62 @@ window.GH = (() => {
       // Expanded detail
       if (state.expanded.has(i.number)) {
         const dbox = el("div", "inline-box");
-        dbox.append(el("p", "body-text", i.body || "（本文なし）"));
+        // タイトル・本文（その場で書き換え、変わったときだけ保存ボタンを出す）
+        const draft = state.drafts[i.number] || { title: i.title, body: i.body };
+        const isDirty = () => draft.title.trim() !== i.title || draft.body !== i.body;
+        const tIn = el("input", "edit-title");
+        tIn.type = "text";
+        tIn.value = draft.title;
+        tIn.setAttribute("aria-label", "タイトル");
+        const bTa = el("textarea", "edit-body");
+        bTa.value = draft.body;
+        bTa.rows = Math.min(20, Math.max(3, draft.body.split("\n").length + 1));
+        bTa.setAttribute("aria-label", "本文");
+        const editRow = el("div", "card-actions edit-actions");
+        const bSave = el("button", "primary small", "✓");
+        bSave.type = "button";
+        bSave.title = "保存 (Ctrl+Enter)";
+        bSave.setAttribute("aria-label", "保存");
+        bSave.disabled = isBusy;
+        bSave.onclick = () => saveIssueText(i);
+        const bRevert = el("button", "ghost small", "↺");
+        bRevert.type = "button";
+        bRevert.title = "元に戻す";
+        bRevert.setAttribute("aria-label", "元に戻す");
+        bRevert.onclick = () => { delete state.drafts[i.number]; renderList(); };
+        editRow.append(bSave, bRevert);
+        editRow.hidden = !isDirty();
+        const onEdit = () => {
+          draft.title = tIn.value;
+          draft.body = bTa.value;
+          state.drafts[i.number] = draft;
+          editRow.hidden = !isDirty();
+        };
+        tIn.addEventListener("input", onEdit);
+        bTa.addEventListener("input", onEdit);
+        const onKey = (e) => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); saveIssueText(i); }
+          else if (e.key === "Enter" && e.target === tIn && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); saveIssueText(i); }
+        };
+        tIn.addEventListener("keydown", onKey);
+        bTa.addEventListener("keydown", onKey);
+        dbox.append(tIn, bTa, editRow);
 
-        // Area toggles
-        if (state.areas.length > 0) {
+        // Label toggles（area は接頭辞なしで先に、ほかのラベルはそのままの名前で）
+        if (state.areas.length > 0 || state.otherLabels.length > 0) {
           const areaRow = el("div", "chip-group");
           for (const a of state.areas) {
             const ch = el("button", "chip" + (i.areas.includes(a) ? " active" : ""), a);
             ch.type = "button";
+            ch.title = `area:${a}`;
             ch.onclick = () => toggleArea(i, a);
+            areaRow.append(ch);
+          }
+          for (const name of state.otherLabels) {
+            const ch = el("button", "chip label-chip" + (i.labels.includes(name) ? " active" : ""), name);
+            ch.type = "button";
+            ch.title = name;
+            ch.onclick = () => toggleOtherLabel(i, name);
             areaRow.append(ch);
           }
           dbox.append(areaRow);
@@ -1602,6 +1715,7 @@ window.GH = (() => {
     state.areaFilter = "";
     state.expanded.clear();
     state.comments = {};
+    state.drafts = {};
     state.rejectOpen.clear();
     state.settingsOpen = false;
     render();
@@ -1624,6 +1738,7 @@ window.GH = (() => {
     state.areaFilter = "";
     state.expanded.clear();
     state.comments = {};
+    state.drafts = {};
     state.rejectOpen.clear();
     for (const b of $("repo-switch").children) b.setAttribute("aria-current", b.title === repo ? "true" : "false");
     loadBoard();

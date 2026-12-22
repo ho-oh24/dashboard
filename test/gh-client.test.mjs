@@ -295,6 +295,36 @@ await test('エラー変換: 403（レート制限以外）は権限不足、404
   await assert.rejects(() => GH2.listIssues(REPO), /見つかりません \(404/);
 });
 
+await test('updateIssue: タイトル（前後空白を除く）と本文を PATCH し、渡さない項目は送らない', async () => {
+  const { fetch, calls } = makeFetch(async () => ({ body: { number: 5 } }));
+  const GH = loadGhClient(fetch);
+  await GH.updateIssue(REPO, 5, { title: '  新しいタイトル ', body: '本文\n2行目' });
+  await GH.updateIssue(REPO, 5, { body: '' });
+  assert.equal(calls[0].method, 'PATCH');
+  assert.equal(calls[0].url, 'https://api.github.com/repos/octo/demo/issues/5');
+  assert.deepEqual(calls[0].body, { title: '新しいタイトル', body: '本文\n2行目' });
+  assert.deepEqual(calls[1].body, { body: '' });
+});
+
+await test('updateIssue: 空のタイトルや変更なしは API を叩く前に拒否する', async () => {
+  const { fetch, calls } = makeFetch(async () => ({ body: {} }));
+  const GH = loadGhClient(fetch);
+  assert.throws(() => GH.updateIssue(REPO, 5, { title: '   ' }), /タイトルが空です/);
+  assert.throws(() => GH.updateIssue(REPO, 5, {}), /変更がありません/);
+  assert.equal(calls.length, 0);
+});
+
+await test('toggleIssueLabel: 指定ラベルだけ付け外しし、status/area/prio は維持する', async () => {
+  const { fetch, calls } = makeFetch(async (c) => (c.method === 'GET' ? { body: issueFixture() } : { body: [] }));
+  const GH = loadGhClient(fetch);
+  await GH.toggleIssueLabel(REPO, 5, 'bug', false);
+  await GH.toggleIssueLabel(REPO, 5, 'enhancement', true);
+  const puts = calls.filter((c) => c.method === 'PUT');
+  assert.equal(puts[0].url, 'https://api.github.com/repos/octo/demo/issues/5/labels');
+  assert.deepEqual(puts[0].body, { labels: ['status:ready', 'area:core', 'prio:high'] });
+  assert.deepEqual(puts[1].body, { labels: ['status:ready', 'area:core', 'prio:high', 'bug', 'enhancement'] });
+});
+
 await test('トークン未設定なら fetch を呼ばずにエラー', async () => {
   const { fetch, calls } = makeFetch(async () => ({ body: [] }));
   const GH = loadGhClient(fetch, '');
