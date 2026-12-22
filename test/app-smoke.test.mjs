@@ -8,7 +8,7 @@ const data = {
   'octo/demo': {
     issues: [
       {
-        number: 1, title: '最初のタスク', body: '本文1', state: 'open',
+        number: 1, title: '最初のタスク', body: '本文1', state: 'open', node_id: 'I_1',
         html_url: 'https://github.com/octo/demo/issues/1', comments: 2,
         created_at: '2026-12-10T00:00:00Z', updated_at: '2026-12-12T00:00:00Z',
         labels: [{ name: 'status:ready' }, { name: 'area:core' }, { name: 'prio:high' }],
@@ -50,10 +50,14 @@ let pendingFetchGate = null;
 const { fetch, calls } = makeFetch(async (call) => {
   if (pendingFetchGate) await pendingFetchGate;
   const u = call.url;
-  if (u === 'https://api.github.com/graphql') return { body: { data: { deleteIssue: { clientMutationId: null } } } };
+  if (u === 'https://api.github.com/graphql') {
+    if (/transferIssue/.test(call.body.query)) return { body: { data: { transferIssue: { issue: { number: 7, url: 'https://github.com/octo/other/issues/7' } } } } };
+    return { body: { data: { deleteIssue: { clientMutationId: null } } } };
+  }
   const repoM = u.match(/\/repos\/([^/]+\/[^/]+)/);
   const repo = repoM ? repoM[1] : null;
   const d = data[repo] || {};
+  if (call.method === 'GET' && /\/repos\/[^/]+\/[^/]+$/.test(u)) return { body: { node_id: 'R_' + repo } };
   if (u.endsWith('/issues?state=all&per_page=100&sort=updated&direction=desc')) return { body: d.issues || [] };
   if (u.endsWith('/pulls?state=all&per_page=50&sort=updated&direction=desc')) return { body: d.pulls || [] };
   if (u.endsWith('/milestones?state=open&per_page=100')) return { body: d.milestones || [] };
@@ -200,6 +204,20 @@ await test('詳細のラベルチップで status/area/prio 以外のラベル�
   await until(() => calls.slice(before).some((c) => c.method === 'PUT' && c.url.endsWith('/issues/1/labels')));
   const put = calls.slice(before).find((c) => c.method === 'PUT' && c.url.endsWith('/issues/1/labels'));
   assert.deepEqual(put.body, { labels: ['status:ready', 'area:core', 'prio:high', 'bug'] });
+});
+
+await test('詳細の「⇄」で設定済みの別リポジトリへ移すと GraphQL transferIssue が発行される', async () => {
+  await until(() => !$('board').classList.contains('loading'));
+  const card = $('list').children.find((c) => c.id === 'issue-card-1');
+  const tsel = findAll(card, (n) => (n.className || '').includes('transfer-select'))[0];
+  assert.ok(tsel, '移動先セレクトがある');
+  assert.deepEqual(tsel.children.map((o) => o.value), ['', 'octo/other']);
+  tsel.value = 'octo/other';
+  tsel.onchange();
+  await until(() => calls.some((c) => c.url.endsWith('/graphql') && /transferIssue/.test(c.body.query)));
+  const gql = calls.find((c) => c.url.endsWith('/graphql') && /transferIssue/.test(c.body.query));
+  assert.deepEqual(gql.body.variables, { issue: 'I_1', repo: 'R_octo/other' });
+  await until(() => textOf($('toast')).includes('octo/other#7'));
 });
 
 await test('更新ボタンをイベント引数付きでクリックしてもエラーにならず再読み込みされる', async () => {

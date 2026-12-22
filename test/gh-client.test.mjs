@@ -325,6 +325,33 @@ await test('toggleIssueLabel: 指定ラベルだけ付け外しし、status/area
   assert.deepEqual(puts[1].body, { labels: ['status:ready', 'area:core', 'prio:high', 'bug', 'enhancement'] });
 });
 
+await test('transferIssue: issue と移動先の node_id を取り、GraphQL の transferIssue（ラベルを作って引き継ぐ）を POST する', async () => {
+  const { fetch, calls } = makeFetch(async (c) => {
+    if (c.url.endsWith('/repos/octo/demo/issues/5')) return { body: issueFixture() };
+    if (c.url.endsWith('/repos/octo/other')) return { body: { node_id: 'R_other' } };
+    if (c.url === 'https://api.github.com/graphql') {
+      return { body: { data: { transferIssue: { issue: { number: 12, url: 'https://github.com/octo/other/issues/12' } } } } };
+    }
+    return { status: 404, body: {} };
+  });
+  const GH = loadGhClient(fetch);
+  const r = await GH.transferIssue(REPO, 5, 'octo/other');
+  assert.deepEqual(r, { ok: true, repo: 'octo/other', number: 12, url: 'https://github.com/octo/other/issues/12' });
+  const gql = calls.find((c) => c.url === 'https://api.github.com/graphql');
+  assert.equal(gql.method, 'POST');
+  assert.match(gql.body.query, /transferIssue\(input: \{ issueId: \$issue, repositoryId: \$repo, createLabelsIfMissing: true \}\)/);
+  assert.deepEqual(gql.body.variables, { issue: 'I_kwDOABCD', repo: 'R_other' });
+});
+
+await test('transferIssue: 同じリポジトリ・不正な名前・PR は GraphQL を呼ばずに拒否する', async () => {
+  const { fetch, calls } = makeFetch(async () => ({ body: issueFixture({ pull_request: {} }) }));
+  const GH = loadGhClient(fetch);
+  await assert.rejects(() => GH.transferIssue(REPO, 5, 'octo/demo'), /同じリポジトリ/);
+  await assert.rejects(() => GH.transferIssue(REPO, 5, 'bad name'), /移動先が不正/);
+  await assert.rejects(() => GH.transferIssue(REPO, 5, 'octo/other'), /PR のため移せません/);
+  assert.ok(!calls.some((c) => c.url.endsWith('/graphql')));
+});
+
 await test('トークン未設定なら fetch を呼ばずにエラー', async () => {
   const { fetch, calls } = makeFetch(async () => ({ body: [] }));
   const GH = loadGhClient(fetch, '');

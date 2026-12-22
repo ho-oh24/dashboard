@@ -745,6 +745,25 @@ window.GH = (() => {
     return { ok: true, number: num };
   }
 
+  // ---- 別リポジトリへ移す: REST には無く GraphQL の transferIssue のみ。移動先に無いラベルは作って引き継ぐ ----
+  async function transferIssue(repo, num, targetRepo) {
+    const target = String(targetRepo || "").trim();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(target)) throw new Error(`移動先が不正です: ${target}`);
+    if (target.toLowerCase() === String(repo).toLowerCase()) throw new Error("移動先が同じリポジトリです。");
+    const issue = await getIssue(repo, num);
+    if (!issue) throw new Error(`#${num} が見つかりません。`);
+    if (issue.pull_request) throw new Error(`#${num} は PR のため移せません。`);
+    if (!issue.node_id) throw new Error(`#${num} の node_id を取得できませんでした。`);
+    const dest = await ghRequest("GET", `/repos/${target}`);
+    if (!dest || !dest.node_id) throw new Error(`${target} の node_id を取得できませんでした。`);
+    const data = await ghGraphql(
+      "mutation($issue: ID!, $repo: ID!) { transferIssue(input: { issueId: $issue, repositoryId: $repo, createLabelsIfMissing: true }) { issue { number url } } }",
+      { issue: issue.node_id, repo: dest.node_id }
+    );
+    const moved = data && data.transferIssue && data.transferIssue.issue;
+    return { ok: true, repo: target, number: moved ? moved.number : null, url: moved ? moved.url : "" };
+  }
+
   // ---- 削除できないときの代替: not planned で閉じる ----
   function closeNotPlanned(repo, num) {
     return ghRequest("PATCH", `/repos/${repo}/issues/${num}`, { state: "closed", state_reason: "not_planned" });
@@ -935,7 +954,7 @@ window.GH = (() => {
     configure, getToken, ghRequest, ghGraphql,
     listIssues, listPulls, listMilestones, listLabels, listComments, getIssue,
     createIssue, setIssueStatus, setIssueLabels, toggleIssueLabel, updateIssue, addComment,
-    deleteIssue, closeNotPlanned, fetchDoingSince,
+    deleteIssue, transferIssue, closeNotPlanned, fetchDoingSince,
     labelNames, extractStatus, extractAreas, extractPrio, extractVerifySteps,
     extractIssueNumbersFromPr, summarizePr, buildPullsByIssue, buildIssueView,
     calcElapsedMs, evaluateAlerts,
@@ -1260,6 +1279,26 @@ window.GH = (() => {
           showToast("閉じる処理も失敗: " + (e2 && e2.message ? e2.message : String(e2)));
         }
       }
+    } finally {
+      state.busy.delete(num);
+      renderList();
+    }
+  }
+
+  async function transferIssue(issue, target) {
+    const num = issue.number;
+    if (!window.confirm(`#${num} ${issue.title}\n\n${target} へ移します。`)) { renderList(); return; }
+    state.busy.add(num);
+    renderList();
+    try {
+      const r = await GH.transferIssue(state.repo, num, target);
+      state.expanded.delete(num);
+      delete state.comments[num];
+      delete state.drafts[num];
+      showToast(`#${num} → ${target}${r.number ? "#" + r.number : ""}`, r.url || null, "開く");
+      await loadBoard();
+    } catch (e) {
+      showToast("移動失敗: " + (e && e.message ? e.message : String(e)));
     } finally {
       state.busy.delete(num);
       renderList();
@@ -1657,10 +1696,30 @@ window.GH = (() => {
         // Danger zone
         const dangerRow = el("div", "card-actions danger-zone");
         dangerRow.append(el("span", "muted", "不要な Issue は削除できます（元に戻せません）"));
+        const dangerBtns = el("div", "card-actions");
+        const targets = state.repos.filter((r) => r !== state.repo);
+        if (targets.length > 0) {
+          const tsel = el("select", "status-select transfer-select");
+          tsel.title = "他のリポジトリへ移す";
+          tsel.setAttribute("aria-label", "他のリポジトリへ移す");
+          tsel.disabled = isBusy;
+          const head = el("option", "", "⇄");
+          head.value = "";
+          head.selected = true;
+          tsel.append(head);
+          for (const r of targets) {
+            const o = el("option", "", r);
+            o.value = r;
+            tsel.append(o);
+          }
+          tsel.onchange = () => { if (tsel.value) transferIssue(i, tsel.value); };
+          dangerBtns.append(tsel);
+        }
         const bDel = el("button", "ng small", "Issue を削除");
         bDel.disabled = isBusy;
         bDel.onclick = () => deleteIssue(i);
-        dangerRow.append(bDel);
+        dangerBtns.append(bDel);
+        dangerRow.append(dangerBtns);
         dbox.append(dangerRow);
         card.append(dbox);
       }
